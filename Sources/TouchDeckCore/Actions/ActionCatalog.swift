@@ -100,7 +100,7 @@ public enum ActionCatalog {
         .init(.previousTrack, "Previous track", "Plays the previous track.", symbol: "backward.end", .media, .command),
         .init(.tracks, "Change track", "Slide right for the next track, left for the previous one.", symbol: "music.note.list", .media, .step,
               fields: [.init("distance", "Distance per step", .number(range: 10...40, step: 1, unit: "mm"), default: .number(20))]),
-        .init(.playbackSpeed, "Playback speed", "Speeds video up or down by a quarter.", symbol: "gauge.with.dots.needle.67percent", .media, .step, fields: [stepField]),
+        .init(.playbackSpeed, "Playback speed", "Changes the speed of video in Safari, Chrome and QuickTime Player by a quarter.", symbol: "gauge.with.dots.needle.67percent", .media, .step, fields: [stepField]),
     ]
 
     static let capture: [ActionDescriptor] = [

@@ -50,6 +50,7 @@ import UniformTypeIdentifiers
     func applicationWillTerminate(_ notification: Notification) {
         model.saveNow()
         model.runtime.stop()
+        model.services.stop()
     }
 
     func application(_ sender: NSApplication, openFile filename: String) -> Bool {

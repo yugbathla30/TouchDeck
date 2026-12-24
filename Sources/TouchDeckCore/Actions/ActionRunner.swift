@@ -22,6 +22,7 @@ public enum HapticPulse: Hashable, Sendable {
 @MainActor public final class ActionRunner {
     private struct Slide {
         var session: GestureSession
+        var action: ActionReference
         var implementation: ActionImplementation
         var level = 0.0
         var lower = 0.0
@@ -94,9 +95,11 @@ public enum HapticPulse: Hashable, Sendable {
 
     private func beginSlide(_ session: GestureSession) {
         if let slide { endSlide(slide.session) }
-        let action = session.binding.action
+        var action = session.binding.action
+        // Scrolling is the one action that differs with the direction of the slide.
+        if session.binding.trigger.axis == .horizontal { action.values["axis"] = .text("horizontal") }
         guard let descriptor = registry.descriptor(action.id), let implementation = registry.implementation(action.id) else { return }
-        var new = Slide(session: session, implementation: implementation)
+        var new = Slide(session: session, action: action, implementation: implementation)
         new.failed = !isReady(action, descriptor)
         if !new.failed {
             do {
@@ -122,7 +125,7 @@ public enum HapticPulse: Hashable, Sendable {
 
     private func move(_ session: GestureSession, _ motion: SlideMotion) {
         guard var current = slide, current.session.id == session.id, !current.failed else { return }
-        let action = session.binding.action
+        let action = current.action
         do {
             switch current.implementation {
             case .level(let level):
@@ -165,7 +168,7 @@ public enum HapticPulse: Hashable, Sendable {
     private func endSlide(_ session: GestureSession) {
         guard let current = slide, current.session.id == session.id else { return }
         slide = nil
-        if case .scrub(let scrub) = current.implementation, !current.failed { scrub.end(session.binding.action) }
+        if case .scrub(let scrub) = current.implementation, !current.failed { scrub.end(current.action) }
     }
 
     private func show(_ value: Feedback) { feedback?.show(value) }

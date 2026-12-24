@@ -53,7 +53,7 @@ import TouchDeckSystem
         let suite = "touchdeck.render.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
-        let model = AppModel(store: ConfigurationStore(folder: scratch), preferences: Preferences(defaults: defaults), services: SystemServices())
+        let model = AppModel(store: ConfigurationStore(folder: scratch), preferences: Preferences(defaults: defaults), services: SystemServices(defaults: defaults))
         await model.services.installedApps.load()
         let nothing = SetupFileActions(importSetup: {}, exportSetup: {}, resetSetup: {}, showOnboarding: {})
 

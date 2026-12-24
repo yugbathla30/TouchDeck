@@ -11,8 +11,10 @@ struct PalmFilter: Sendable {
     private struct Track: Sendable {
         var id: Int
         var position: SurfacePoint
+        /// Smoothed, so one frame without movement in the middle of a flick is not a rest.
+        var speed = 0.0
         var isPalm: Bool
-        var isPresent: Bool
+        var isPresent = true
     }
 
     private var tracks: [Track] = []
@@ -30,15 +32,16 @@ struct PalmFilter: Sendable {
         for contact in contacts where contact.isTouching {
             if let i = tracks.firstIndex(where: { $0.id == contact.id }) {
                 if !tracks[i].isPalm {
-                    let moved = surface.distance(from: tracks[i].position, to: contact.position)
-                    let isStill = !(elapsed > 0) || moved / elapsed < Self.stillSpeed
-                    tracks[i].isPalm = Self.isPalm(contact, isStill: isStill, width: width, length: length)
+                    let seconds = max(elapsed, 0.001)
+                    let speed = surface.distance(from: tracks[i].position, to: contact.position) / seconds
+                    tracks[i].speed += (speed - tracks[i].speed) * seconds / (seconds + 0.03)
+                    tracks[i].isPalm = Self.isPalm(contact, isStill: max(speed, tracks[i].speed) < Self.stillSpeed, width: width, length: length)
                 }
                 tracks[i].position = contact.position
                 tracks[i].isPresent = true
             } else {
                 tracks.append(Track(id: contact.id, position: contact.position,
-                                    isPalm: Self.isPalm(contact, isStill: true, width: width, length: length), isPresent: true))
+                                    isPalm: Self.isPalm(contact, isStill: true, width: width, length: length)))
             }
         }
         // The framework reuses ids, so a contact that has gone must be forgotten at once.

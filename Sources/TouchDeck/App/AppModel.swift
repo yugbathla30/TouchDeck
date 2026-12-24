@@ -67,8 +67,6 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
     /// The last thing a gesture did, for the Overview.
     private(set) var lastFeedback: Feedback?
     private(set) var saveProblem: String?
-    /// Set when a gesture needed access the person has not granted.
-    var missingPermission: (Permission, ActionDescriptor)?
 
     var destination: Destination = .overview
     /// The profile open in the Studio. Nil means everywhere.
@@ -93,9 +91,10 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
             return services?.scriptApprovals.isApproved(key) != true
         }
         runner.onMissingPermission = { [weak self] permission, descriptor in
-            self?.missingPermission = (permission, descriptor)
-            self?.hud.show(.problem("\(descriptor.name) needs \(permission.title). Open TouchDeck to allow it."))
+            self?.explain(permission, for: descriptor.name)
         }
+        services.present = { [weak self] feedback in self?.show(feedback) }
+        services.onMissingPermission = { [weak self] permission in self?.explain(permission, for: "This") }
         runtime.onEvents = { [weak self] events in
             guard let self else { return }
             for event in events { runner.handle(event) }
@@ -104,6 +103,17 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         haptics.level = configuration.gestures.haptics
         observeFrontApp()
         observePermissions()
+    }
+
+    /// A gesture ran into something macOS has not allowed. macOS asks about a player only at
+    /// the moment it is used, so for Automation this is that moment.
+    private func explain(_ permission: Permission, for name: String) {
+        if case .automation(let id) = permission, services.permissions.status(for: permission) == .notAsked {
+            hud.show(.message(symbol: "hand.raised", text: "macOS is asking about \(services.installedApps.name(for: id) ?? "this app")"))
+            services.permissions.request(permission)
+            return
+        }
+        hud.show(.problem("\(name) needs \(permission.title). Open TouchDeck to allow it."))
     }
 
     // MARK: Engine

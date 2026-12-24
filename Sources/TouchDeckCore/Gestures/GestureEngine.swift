@@ -58,7 +58,7 @@ public struct GestureEngine: Sendable {
     private var lastTime = -TimeInterval.infinity
     private var landed = -TimeInterval.infinity
     private var sessionCount = 0
-    private var hasUnusedTap = false
+    private var unusedTap: ClosedRange<TimeInterval>?
 
     /// What the engine thinks of the current touch. The outcome of a tap is only known once
     /// the finger has lifted, so that verdict stays until the next touch.
@@ -143,10 +143,11 @@ public struct GestureEngine: Sendable {
             && time - touch.landed <= touch.settings.tapMaxDuration && touch.uses(Self.taps)
     }
 
-    /// True once after a first tap that nothing came of: its click belongs to macOS after all.
-    public mutating func takeUnusedTap() -> Bool {
-        defer { hasUnusedTap = false }
-        return hasUnusedTap
+    /// After a first tap that nothing came of, the span in which macOS made its click. That
+    /// click belongs to macOS after all. Answers once per tap.
+    public mutating func takeUnusedTap() -> ClosedRange<TimeInterval>? {
+        defer { unusedTap = nil }
+        return unusedTap
     }
 
     // MARK: Time
@@ -397,7 +398,7 @@ public struct GestureEngine: Sendable {
         }
         settleWaiting(time, &events)
         if let double {
-            hasUnusedTap = false
+            unusedTap = nil
             waiting = WaitingTap(zone: double.zone.id, binding: double.binding.id, single: single, position: touch.start, deadline: time + settings.doubleTapGap)
             verdict = .considering(double.zone.id)
         } else if let single {
@@ -489,8 +490,8 @@ public struct GestureEngine: Sendable {
     /// Nothing came of the first tap, so macOS may have its click, even one still on its way.
     private mutating func returnTap() {
         waiting = nil
+        unusedTap = claim
         claim = nil
-        hasUnusedTap = true
     }
 
     private mutating func giveUp(_ reason: TouchRejection, _ time: TimeInterval, _ events: inout [GestureEvent]) {
@@ -676,8 +677,9 @@ extension GestureSettings {
         s.swipeDistance = max(s.activationDistance, fix(swipeDistance, 2...60, d.swipeDistance))
         s.typingGuard = fix(typingGuard, 0...5, d.typingGuard)
         s.cooldown = fix(cooldown, 0...5, d.cooldown)
-        s.palmWidth = fix(palmWidth, 5...60, d.palmWidth)
-        s.palmLength = fix(palmLength, 8...120, d.palmLength)
+        // Never so small that a firm fingertip counts as a palm.
+        s.palmWidth = fix(palmWidth, 9...60, d.palmWidth)
+        s.palmLength = fix(palmLength, 15...120, d.palmLength)
         s.fineRatio = fix(fineRatio, 0.02...1, d.fineRatio)
         return s
     }
