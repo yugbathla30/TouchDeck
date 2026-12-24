@@ -22,9 +22,9 @@ struct MainView: View {
                 case .settings: SettingsView(model: model, actions: actions)
                 }
             }
-            .frame(minWidth: 720, minHeight: 520)
+            .frame(minWidth: 780, minHeight: 540)
         }
-        .frame(minWidth: 940, minHeight: 600)
+        .frame(minWidth: 1000, minHeight: 620)
         .background { if model.inputStatus == .running(.window) { WindowTouches(runtime: model.runtime) } }
     }
 }

@@ -13,6 +13,8 @@ import UniformTypeIdentifiers
     private var mainWindow: NSWindow?
     private var onboardingWindow: NSWindow?
     private let undo = UndoManager()
+    /// A setup file that was opened to start the app. macOS hands it over before launching has finished.
+    private var waitingFile: URL?
 
     static var supportFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TouchDeck", isDirectory: true)
@@ -27,7 +29,11 @@ import UniformTypeIdentifiers
         NSApp.mainMenu = MainMenu.make(target: self)
         observePreferences()
         model.startEngineIfNeeded()
-        if !preferences.hasFinishedOnboarding { showOnboarding() } else if preferences.opensWindowAtLaunch { open(.overview) }
+        if !preferences.hasFinishedOnboarding { showOnboarding() } else if preferences.opensWindowAtLaunch || waitingFile != nil { open(.overview) }
+        if let file = waitingFile {
+            waitingFile = nil
+            importSetup(from: file)
+        }
     }
 
     private func observePreferences() {
@@ -53,9 +59,14 @@ import UniformTypeIdentifiers
         model.services.stop()
     }
 
-    func application(_ sender: NSApplication, openFile filename: String) -> Bool {
-        importSetup(from: URL(fileURLWithPath: filename))
-        return true
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let file = urls.first(where: \.isFileURL) else { return }
+        guard model != nil else {
+            waitingFile = file
+            return
+        }
+        open(model.destination)
+        importSetup(from: file)
     }
 
     // MARK: Windows
@@ -76,7 +87,7 @@ import UniformTypeIdentifiers
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.setContentSize(NSSize(width: 1120, height: 700))
-            window.contentMinSize = NSSize(width: 940, height: 600)
+            window.contentMinSize = NSSize(width: 1000, height: 620)
             window.isReleasedWhenClosed = false
             window.tabbingMode = .disallowed
             window.delegate = self
@@ -121,10 +132,15 @@ import UniformTypeIdentifiers
         // Closing the introduction counts as having seen it.
         if window === onboardingWindow { onboardingWindow = nil; preferences.hasFinishedOnboarding = true }
         if window === mainWindow { mainWindow = nil }
+        // SwiftUI does not promise onDisappear when a window closes.
+        model.stopLooking()
         model.saveNow()
         DispatchQueue.main.async { [self] in
             window.contentViewController = nil
-            if mainWindow == nil, onboardingWindow == nil { NSApp.setActivationPolicy(.accessory) }
+            guard mainWindow == nil, onboardingWindow == nil else { return }
+            NSApp.setActivationPolicy(.accessory)
+            // Gives the keyboard back to the app the person came from.
+            NSApp.hide(nil)
         }
     }
 

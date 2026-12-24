@@ -176,6 +176,14 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         live.clear()
     }
 
+    /// Ends every live view at once, for when a window closes under them.
+    func stopLooking() {
+        liveUsers = 0
+        runtime.observe(nil)
+        live.clear()
+        previewsEditedProfile = false
+    }
+
     /// The connected trackpad's size, or a typical one.
     var surface: SurfaceSize { runtime.surface ?? .fallback }
 
@@ -201,9 +209,10 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         scheduleSave()
     }
 
-    func update(_ zone: Zone, named name: String = "Change Zone") {
-        edit(name) { $0.update(zone, in: editedProfileID) }
-    }
+    /// Saves a zone into the setup being edited.
+    func update(_ zone: Zone, named name: String = "Change Zone") { update(zone, in: editedProfileID, named: name) }
+
+    func update(_ zone: Zone, in profileID: String?, named name: String) { edit(name) { $0.update(zone, in: profileID) } }
 
     private func scheduleSave() {
         saveTask?.cancel()

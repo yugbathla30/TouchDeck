@@ -74,6 +74,8 @@ import TouchDeckCore
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
+        // TouchDeck hides itself when its last window closes; the HUD must still appear.
+        panel.canHide = false
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
         let host = NSHostingView(rootView: HUDView(state: state))

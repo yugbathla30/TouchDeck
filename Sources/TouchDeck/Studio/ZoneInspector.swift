@@ -249,14 +249,17 @@ struct ZoneInspector: View {
 
     // MARK: Changes
 
+    /// A text field can save after the zone was deleted or another profile chosen, so this
+    /// writes to the profile it was opened for, and only while the zone is still there.
     private func change(_ name: String, _ edit: (inout Zone) -> Void) {
-        var new = zone
-        edit(&new)
-        model.update(new, named: name)
+        let owner = model.configuration.profile(id: profile?.id)
+        guard profile == nil || owner != nil, var current = model.configuration.zones(in: owner).first(where: { $0.id == zone.id })?.zone else { return }
+        edit(&current)
+        model.update(current, in: profile?.id, named: name)
     }
 
     private func remove() {
-        model.edit("Delete Zone") { $0.remove(zone.id, in: model.editedProfileID) }
+        model.edit("Delete Zone") { $0.remove(zone.id, in: profile?.id) }
         model.selectedZoneID = nil
     }
 }

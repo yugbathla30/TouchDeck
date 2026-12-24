@@ -22,6 +22,7 @@ targets += [
     // Everything that talks to macOS: trackpad, pointer, displays, audio, media.
     .target(name: "TouchDeckSystem", dependencies: ["TouchDeckCore", "CMultitouch"], swiftSettings: [.swiftLanguageMode(mode)]),
     .executableTarget(name: "TouchDeck", dependencies: ["TouchDeckCore", "TouchDeckSystem"], swiftSettings: [.swiftLanguageMode(mode)]),
+    .testTarget(name: "TouchDeckSystemTests", dependencies: ["TouchDeckCore", "TouchDeckSystem"], swiftSettings: [.swiftLanguageMode(mode)]),
 ]
 #endif
 

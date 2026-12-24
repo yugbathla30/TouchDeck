@@ -164,10 +164,6 @@ struct SettingsView: View {
             Hairline()
             PermissionRow(model: model, permission: .screenRecording)
             Hairline()
-            ForEach(model.neededPermissions.filter { if case .automation = $0 { true } else { false } }, id: \.key) { permission in
-                PermissionRow(model: model, permission: permission)
-                Hairline()
-            }
             ForEach(model.services.media.knownApps, id: \.self) { id in
                 PermissionRow(model: model, permission: .automation(bundleID: id))
                 Hairline()
