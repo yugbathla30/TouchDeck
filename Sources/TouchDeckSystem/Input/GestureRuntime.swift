@@ -120,6 +120,10 @@ import TouchDeckCore
 
     public var statistics: Statistics { core.statistics }
 
+    /// Only of use while the status is `running(.window)`: put it where the pointer should rest
+    /// while zones are tried. The rest of the key window is read as well.
+    public var windowTouchView: NSView { window.view }
+
     public var devices: [TrackpadDevice] { status == .running(.window) ? window.devices : system.devices }
 
     /// The size of the trackpad in use, or of the built-in one.

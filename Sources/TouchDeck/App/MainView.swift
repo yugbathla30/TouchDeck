@@ -1,4 +1,5 @@
 import SwiftUI
+import TouchDeckSystem
 
 struct MainView: View {
     @Bindable var model: AppModel
@@ -24,5 +25,14 @@ struct MainView: View {
             .frame(minWidth: 720, minHeight: 520)
         }
         .frame(minWidth: 940, minHeight: 600)
+        .background { if model.inputStatus == .running(.window) { WindowTouches(runtime: model.runtime) } }
     }
+}
+
+/// Catches touches through AppKit while this window is in front, for a macOS where the
+/// private framework is gone.
+private struct WindowTouches: NSViewRepresentable {
+    var runtime: GestureRuntime
+    func makeNSView(context: Context) -> NSView { runtime.windowTouchView }
+    func updateNSView(_ view: NSView, context: Context) {}
 }

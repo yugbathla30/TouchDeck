@@ -137,9 +137,10 @@ struct PermissionRow: View {
 
     var body: some View {
         let status = model.services.permissions.status(for: permission)
-        Row(title, detail: permission.reason + " " + permission.limit) {
+        let isLimited = permission == .accessibility && model.services.permissions.accessibilityIsLimited
+        Row(title, detail: [permission.reason, permission.limit, status == .granted ? nil : permission.steps].compactMap { $0 }.joined(separator: " ")) {
             HStack(spacing: Space.m) {
-                StatusLabel(text: status == .granted ? "Allowed" : status == .denied ? "Not allowed" : "Not asked yet", tone: status == .granted ? .good : .attention)
+                StatusLabel(text: status == .granted ? "Allowed" : isLimited ? "Some apps only" : status == .denied ? "Not allowed" : "Not asked yet", tone: status == .granted ? .good : .attention)
                 switch status {
                 case .granted: EmptyView()
                 case .denied: Button("Open Settings") { model.services.permissions.openSettings(for: permission) }

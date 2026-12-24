@@ -57,6 +57,10 @@ import TouchDeckSystem
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let isOn = model.preferences.isOn
+        if model.services.recorder.isRecording {
+            menu.addItem(action("Stop Recording") { [weak self] in self?.model.runner.run(.init(.record)) })
+            menu.addItem(.separator())
+        }
         menu.addItem(action(isOn ? "Turn TouchDeck Off" : "Turn TouchDeck On") { [weak self] in
             guard let self else { return }
             model.setOn(!isOn)

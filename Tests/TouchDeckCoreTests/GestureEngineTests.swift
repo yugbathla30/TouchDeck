@@ -258,6 +258,16 @@ private typealias Spot = Rig.Spot
         #expect(rig.questions == 1)
     }
 
+    @Test func aFineSlideIsMeasuredFromWhereTheFingerRested() {
+        var rig = Rig([.left])
+        rig.move(from: Spot(5, 60), to: Spot(5, 58.5), seconds: 0.2)
+        rig.rest(at: Spot(5, 58.5), seconds: 0.4)
+        rig.move(from: Spot(5, 58.5), to: Spot(5, 56), seconds: 0.1)
+        #expect(rig.events.isEmpty, "4 mm from the landing, but only 2.5 from the rest")
+        rig.move(from: Spot(5, 56), to: Spot(5, 55), seconds: 0.1)
+        #expect(rig.began.count == 1 && rig.began.first?.start == Spot(5, 60).point)
+    }
+
     @Test func speedNeverUndoesFineMode() {
         var zone = Zone.left
         zone.response = SlideResponse(curve: .strong)
@@ -578,8 +588,8 @@ private typealias Spot = Rig.Spot
         #expect(rig.events.isEmpty && rig.engine.verdict == .ignored(.typing))
         rig.lift()
         rig.typeKey()
-        rig.wait(0.3)
-        rig.tap(Spot(50, 5))
+        rig.wait(0.35)
+        rig.tap(Spot(50, 5), seconds: 0.1)
         #expect(rig.events.isEmpty && rig.engine.verdict == .ignored(.typing), "it counts from the landing, not from the lift")
         rig.rest(at: Spot(5, 60), seconds: 0.1)
         rig.typeKey()
@@ -605,6 +615,17 @@ private typealias Spot = Rig.Spot
         rig.clear()
         rig.slide(from: Spot(5, 60), to: Spot(5, 30))
         #expect(rig.events.isEmpty)
+    }
+
+    @Test func newSettingsWaitForTheNextTouchToo() {
+        var rig = Rig([.left])
+        rig.move(from: Spot(5, 60), to: Spot(5, 58), seconds: 0.1)
+        rig.engine.configure(settings: GestureSettings(activationDistance: 1), zones: [.left])
+        rig.move(from: Spot(5, 58), to: Spot(5, 57.2), seconds: 0.05)
+        #expect(rig.events.isEmpty)
+        rig.lift()
+        rig.move(from: Spot(5, 60), to: Spot(5, 58.8), seconds: 0.1)
+        #expect(rig.began.count == 1)
     }
 
     @Test func removingEveryZoneMidTouchStillEndsTheGesture() {

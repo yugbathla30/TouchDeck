@@ -113,7 +113,8 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
             services.permissions.request(permission)
             return
         }
-        hud.show(.problem("\(name) needs \(permission.title). Open TouchDeck to allow it."))
+        let limited = permission == .accessibility && services.permissions.accessibilityIsLimited
+        hud.show(.problem(limited ? "\(name) needs Accessibility for the whole Mac, not only for chosen apps." : "\(name) needs \(permission.title). Open TouchDeck to allow it."))
     }
 
     // MARK: Engine
@@ -259,6 +260,22 @@ extension Permission {
         case .screenRecording: "Screen Recording"
         case .automation: "Automation"
         }
+    }
+
+    /// What System Settings calls it. macOS 27 renamed Accessibility twice.
+    var settingsName: String {
+        guard self == .accessibility else { return title }
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        if os.majorVersion > 27 || (os.majorVersion == 27 && os.minorVersion >= 3) { return "System & App Protection Override" }
+        return os.majorVersion == 27 ? "Device Control and Data Access" : title
+    }
+
+    /// How to switch it on where macOS no longer asks by itself.
+    var steps: String? {
+        guard self == .accessibility, settingsName != title else { return nil }
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        let addByHand = os.majorVersion > 27 || os.minorVersion >= 3
+        return "System Settings calls it “\(settingsName)”." + (addByHand ? " Press + there, choose TouchDeck and allow the whole Mac." : "")
     }
 
     /// Why TouchDeck would want it, in one sentence.

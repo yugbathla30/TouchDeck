@@ -39,8 +39,8 @@ public struct GestureSettings: Codable, Hashable, Sendable {
     public var haptics: Haptics
 
     public init(activationDistance: Double = 3, straightness: Double = 1.6, tapMaxDuration: Double = 0.24,
-                tapMaxTravel: Double = 1.8, doubleTapGap: Double = 0.28, holdDuration: Double = 0.42,
-                swipeDistance: Double = 10, typingGuard: Double = 0.4, cooldown: Double = 0.2,
+                tapMaxTravel: Double = 2.4, doubleTapGap: Double = 0.28, holdDuration: Double = 0.42,
+                swipeDistance: Double = 10, typingGuard: Double = 0.4, cooldown: Double = 0.12,
                 ignoresPalms: Bool = true, palmWidth: Double = 10, palmLength: Double = 17,
                 overlap: Overlap = .smallest, holdsPointer: Bool = true, fineRatio: Double = 0.25,
                 haptics: Haptics = .light) {

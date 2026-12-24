@@ -8,6 +8,7 @@ import Testing
     var current: Double? = 0.5
     var steps: [Int] = []
     var scrubs: [String] = []
+    var axes: [String?] = []
     var runs = 0
     var failure: ActionProblem?
 
@@ -20,7 +21,10 @@ import Testing
         return .level(symbol: "x", title: "Level", value: value)
     }
     func step(_ direction: Int, _ action: ActionReference) throws -> Feedback? { steps.append(direction); return nil }
-    func begin(_ action: ActionReference, isFine: Bool) throws { scrubs.append(isFine ? "begin fine" : "begin") }
+    func begin(_ action: ActionReference, isFine: Bool) throws {
+        scrubs.append(isFine ? "begin fine" : "begin")
+        axes.append(action.text("axis"))
+    }
     func move(_ travel: Double, _ action: ActionReference) throws -> Feedback? { scrubs.append("move"); return nil }
     func end(_ action: ActionReference) { scrubs.append("end") }
     func run(_ action: ActionReference) async throws -> Feedback? {
@@ -111,6 +115,21 @@ import Testing
         #expect(recorder.steps == [1, 1])
         runner.handle(.moved(s, motion(-20)))
         #expect(recorder.steps == [1, 1, -1, -1])
+    }
+
+    @Test func restingFirstDoesNotSlowStepsDown() throws {
+        let runner = try runner()
+        let s = session("step", response: .init(isReversed: true), fine: true)
+        runner.handle(.began(s))
+        runner.handle(.moved(s, SlideMotion(travel: 2.5, rawTravel: 10, speed: 40, position: .init(x: 0, y: 0.5))))
+        #expect(recorder.steps == [-1])
+    }
+
+    @Test func horizontalSlidesTellScrubActions() throws {
+        let runner = try runner()
+        runner.handle(.began(session("scrub", .slideHorizontal)))
+        runner.handle(.ended(session("scrub", .slideHorizontal)))
+        #expect(recorder.axes == ["horizontal"])
     }
 
     @Test func scrubsAlwaysEnd() throws {

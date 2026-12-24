@@ -31,6 +31,8 @@ public struct GestureEngine: Sendable {
         /// macOS turns a tap into a click around the moment the finger lifts.
         static let clickLead = 0.025
         static let clickLag = 0.35
+        /// macOS makes no click from a longer touch. After one, a click comes from a mouse.
+        static let longestClickable = 0.5
         /// Nobody lands on the glass and presses it in less.
         static let quickestPress = 0.05
         /// Time that runs back further than this comes from another clock.
@@ -281,7 +283,7 @@ public struct GestureEngine: Sendable {
     private mutating func lift(_ seen: UInt64, _ present: Int, _ othersRemain: Bool, _ time: TimeInterval, _ context: () -> TouchContext, _ events: inout [GestureEvent]) {
         if phase != .considering {
             if let session = takeSession() { events.append(.ended(session)) }
-            claim = claim(around: time)
+            if time - touch.landed <= Limit.longestClickable { claim = claim(around: time) }
             phase = present > 0 || othersRemain ? .ignored : .idle
             verdict = .idle
         } else if present > 0 {

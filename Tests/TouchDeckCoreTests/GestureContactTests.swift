@@ -403,6 +403,15 @@ private typealias Spot = Rig.Spot
         #expect(!rig.engine.ownsClick(at: rig.time), "a finger is down, so this is a press")
     }
 
+    @Test func onlyAShortGestureCanLeaveAClickBehind() {
+        var rig = Rig([.test("flick", 40, 20, 40, 40, .swipeUp), .left])
+        rig.slide(from: Spot(60, 50), to: Spot(60, 35), seconds: 0.1)
+        #expect(rig.fired.count == 1 && rig.engine.ownsClick(at: rig.time + 0.02), "macOS may take a flick for a tap")
+        rig.wait(1)
+        rig.slide(from: Spot(5, 60), to: Spot(5, 20), seconds: 0.8)
+        #expect(rig.ended.count == 2 && !rig.engine.ownsClick(at: rig.time + 0.02), "after a real slide, a click comes from a mouse")
+    }
+
     @Test func aTapInProgressIsKnownToBePossible() {
         var rig = Rig([cell, .left])
         rig.rest(at: Spot(15, 5), seconds: 0.05)

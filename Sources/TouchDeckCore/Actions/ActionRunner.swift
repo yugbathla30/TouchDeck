@@ -139,7 +139,8 @@ public enum HapticPulse: Hashable, Sendable {
                 if let result = try scrub.move(motion.travel, action) { show(result) }
             case .step(let step):
                 let length = max(1, action.number("distance") ?? 9)
-                current.remainder += motion.travel
+                // Slowing a step action down after a rest would only make it feel stuck.
+                current.remainder += session.isFine ? motion.rawTravel * (session.response.isReversed ? -1 : 1) : motion.travel
                 while abs(current.remainder) >= length {
                     let direction = current.remainder > 0 ? 1 : -1
                     current.remainder -= Double(direction) * length
