@@ -50,7 +50,7 @@ Settings and add it again.
 Scripts/package-dmg.sh     # makes dist/TouchDeck-<version>.dmg and its checksum
 ```
 
-On GitHub, a tag does the same and drafts a release with both files attached:
+On GitHub, a tag does the same and drafts a release with both files attached. So does **Run workflow** on the Actions page, without a tag:
 
 1. Set the version in `Resources/Info.plist` and commit.
 2. `git tag v1.0.0 && git push origin v1.0.0`. The tag must match the version.

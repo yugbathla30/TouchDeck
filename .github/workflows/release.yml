@@ -1,10 +1,12 @@
 name: Release
 
-# A tag such as v1.0.0 makes a draft release with the disk image attached. Nobody sees it
-# until it is published by hand.
+# Makes a draft release with the disk image attached. Nobody sees it until it is published by
+# hand. Starts from a tag such as v1.0.0, or from "Run workflow" on the Actions page, where the
+# version in Info.plist is used and publishing the draft creates the tag.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,13 +16,27 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
-      - name: The tag matches the app's version
-        run: |
-          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)
-          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME, but Info.plist says $version"; exit 1; }
-      - run: swift test --filter TouchDeckCoreTests
-      - run: Scripts/package-dmg.sh
-      - name: Draft the release
+      - name: Check the version
+        id: version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.sha256 --draft --verify-tag --title "TouchDeck ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME, but Info.plist says $version"; exit 1
+          fi
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+          # Publishing a draft creates its tag, which starts this workflow once more.
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "Release v$version is already there."; echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.exists != 'true'
+        run: swift test --filter TouchDeckCoreTests
+      - if: steps.version.outputs.exists != 'true'
+        run: Scripts/package-dmg.sh
+      - name: Draft the release
+        if: steps.version.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.number }}
+        run: gh release create "v$VERSION" dist/*.dmg dist/*.sha256 --draft --target "$GITHUB_SHA" --title "TouchDeck $VERSION" --notes-file .github/release-notes.md
