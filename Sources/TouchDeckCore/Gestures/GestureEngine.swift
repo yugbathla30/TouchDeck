@@ -116,7 +116,7 @@ public struct GestureEngine: Sendable {
 
     /// Drops the touch in progress and anything still waiting.
     public mutating func cancel(_ reason: TouchRejection) -> [GestureEvent] {
-        waiting = nil
+        if waiting != nil { returnTap() }
         guard phase != .idle else {
             verdict = .idle
             return []
@@ -386,7 +386,7 @@ public struct GestureEngine: Sendable {
         }
         guard single != nil || double != nil else {
             settleWaiting(time, &events)
-            if phase == .idle { verdict = rejection.map { .ignored($0) } ?? .idle }
+            verdict = rejection.map { .ignored($0) } ?? .idle
             return
         }
         claim = claim(around: time)
@@ -481,9 +481,16 @@ public struct GestureEngine: Sendable {
         if let single = first.single {
             fire(single, first.position, time, &events)
         } else {
-            hasUnusedTap = true
+            returnTap()
             if phase == .idle { verdict = .idle }
         }
+    }
+
+    /// Nothing came of the first tap, so macOS may have its click, even one still on its way.
+    private mutating func returnTap() {
+        waiting = nil
+        claim = nil
+        hasUnusedTap = true
     }
 
     private mutating func giveUp(_ reason: TouchRejection, _ time: TimeInterval, _ events: inout [GestureEvent]) {
@@ -500,7 +507,7 @@ public struct GestureEngine: Sendable {
     }
 
     private func isCooling(_ zone: ZoneID, _ time: TimeInterval) -> Bool {
-        lastFired[zone].map { time - $0 < plan.settings.cooldown } ?? false
+        lastFired[zone].map { time - $0 < touch.settings.cooldown } ?? false
     }
 
     private func claim(around lift: TimeInterval) -> ClosedRange<TimeInterval> { (lift - Limit.clickLead)...(lift + Limit.clickLag) }

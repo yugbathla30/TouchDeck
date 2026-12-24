@@ -29,6 +29,7 @@ import TouchDeckCore
         let size = HUDView.size(for: feedback)
         if !isShowing || panel.frame.size != size {
             panel.setFrame(NSRect(origin: origin(for: size), size: size), display: true)
+            panel.invalidateShadow()
         }
         generation += 1
         if !isShowing {

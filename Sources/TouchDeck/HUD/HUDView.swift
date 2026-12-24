@@ -1,16 +1,17 @@
+import AppKit
 import SwiftUI
 import TouchDeckCore
 
 struct HUDView: View {
     var state: HUDState
+    static let radius: CGFloat = 14
 
     var body: some View {
         ZStack {
-            HUDMaterial()
+            HUDMaterial(radius: Self.radius)
             if let feedback = state.feedback { content(feedback).padding(.horizontal, 14) }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.10), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: Self.radius).strokeBorder(Color.primary.opacity(0.10), lineWidth: 1))
     }
 
     @ViewBuilder private func content(_ feedback: Feedback) -> some View {
@@ -58,13 +59,22 @@ struct HUDView: View {
         Image(systemName: symbol).font(.system(size: 15, weight: .medium)).frame(width: 22)
     }
 
+    /// Side padding, the symbol and the gap beside it.
+    private static let chrome: CGFloat = 14 * 2 + 22 + 10
+
     static func size(for feedback: Feedback) -> CGSize {
         switch feedback {
-        case .level: CGSize(width: 232, height: 44)
-        case .message(_, let text): CGSize(width: min(320, max(150, CGFloat(text.count) * 7.4 + 64)), height: text.count > 38 ? 56 : 44)
-        case .media(let m): CGSize(width: 300, height: m.duration != nil && m.position != nil ? 58 : 40)
-        case .problem(let text): CGSize(width: 320, height: text.count > 84 ? 72 : text.count > 42 ? 56 : 44)
+        case .level: return CGSize(width: 232, height: 44)
+        case .media(let m): return CGSize(width: 300, height: m.duration != nil && m.position != nil ? 58 : 40)
+        case .message(_, let text): return size(of: text, NSFont.systemFont(ofSize: 13, weight: .medium), widest: 320)
+        case .problem(let text): return size(of: text, NSFont.systemFont(ofSize: 12), widest: 340)
         }
+    }
+
+    private static func size(of text: String, _ font: NSFont, widest: CGFloat) -> CGSize {
+        let box = NSAttributedString(string: text, attributes: [.font: font])
+            .boundingRect(with: CGSize(width: widest - chrome, height: 120), options: [.usesLineFragmentOrigin])
+        return CGSize(width: min(widest, ceil(box.width) + chrome + 4), height: max(44, ceil(box.height) + 24))
     }
 
     static func duration(for feedback: Feedback) -> Double {
@@ -100,9 +110,21 @@ struct LevelBar: View {
     }
 }
 
+/// Blur from behind the window ignores SwiftUI's clipping, so the corners come from a mask image.
 private struct HUDMaterial: NSViewRepresentable {
+    var radius: CGFloat
+
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
+        let side = radius * 2 + 1
+        let mask = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        mask.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        mask.resizingMode = .stretch
+        view.maskImage = mask
         view.material = .popover
         view.blendingMode = .behindWindow
         view.state = .active
