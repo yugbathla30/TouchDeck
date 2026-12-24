@@ -11,7 +11,20 @@ A Mac menu bar app that turns the edges, corners and any other part of your trac
 Brightness, volume and the keyboard light work without granting any permission. TouchDeck asks for access only when you switch on something
 that needs it, and it says why.
 
-Needs macOS 14 or later on Apple silicon. `BUILD_AND_INSTALL.md` has the two ways to install it.
+Needs macOS 14 or later on Apple silicon.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-dark.png">
+  <img src="docs/images/studio-light.png" alt="Trackpad Studio with the left edge selected and its gestures beside it">
+</picture>
+
+## Install
+
+1. Download the disk image from the Releases page, open it, and drag TouchDeck to Applications.
+2. Open TouchDeck. The build is not notarised by Apple, so the first time macOS stops it. Go to System Settings, Privacy & Security, and choose **Open Anyway**.
+3. The introduction shows the edges and lets you try them. There is nothing to configure.
+
+`BUILD_AND_INSTALL.md` covers building it yourself, removing it, and making a release.
 
 ## Using it
 
@@ -44,7 +57,7 @@ Media scrubbing works by talking to each player. Nothing on a Mac can seek every
 |---|---|
 | `BUILD_AND_INSTALL.md` | installing, building, signing, distribution |
 | `RESEARCH.md` | competing apps, what the trackpad and macOS allow, how each action works |
-| `ARCHITECTURE.md` | how the code is put together and why |
+| `ARCHITECTURE.md` | components, module boundaries, data flow, dependencies and packaging, with diagrams |
 | `TESTING.md` | what was tested, where, and what was not |
 | `KNOWN_LIMITATIONS.md` | what does not work, or only sometimes |
 | `PRIVACY.md` | what TouchDeck reads and saves |

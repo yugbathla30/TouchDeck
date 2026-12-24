@@ -4,7 +4,7 @@
 
 ## Phase 1. Reconnaissance
 - [x] Research competitors, trackpad input and system integrations: `RESEARCH.md`
-- [x] Find a way to compile for macOS without a shell on the Mac
+- [x] Cross-compile for macOS from Linux
 
 ## Phase 2. Architecture
 - [x] Modules, protocols, event and action models, profiles, storage: `ARCHITECTURE.md`
@@ -37,5 +37,6 @@
 - [ ] Mac: media, permissions, sleep and wake, several displays
 
 ## Phase 8. Delivery
-- [x] Signed `TouchDeck.app` for Apple silicon
+- [x] `Scripts/package-dmg.sh`, and a GitHub workflow that drafts a release from a tag
+- [ ] Notarised with a Developer ID
 - [x] README, TESTING, KNOWN_LIMITATIONS, BUILD_AND_INSTALL, PRIVACY

@@ -4,6 +4,8 @@
 #   Scripts/build-app.sh             build
 #   Scripts/build-app.sh --install   build, then put it in ~/Applications and open it
 #   Scripts/build-app.sh --adhoc     skip the signing certificate even if there is one
+#
+# Set SIGN_IDENTITY to sign with a certificate of your choice, such as a Developer ID.
 set -euo pipefail
 cd "${0:A:h}/.."
 
@@ -41,12 +43,15 @@ printf 'APPL????' > "$app/Contents/PkgInfo"
 
 # With a certificate macOS recognises the next build as the same app and keeps its
 # permissions. Without one, Accessibility has to be allowed again after every build.
-identity="-"
-if (( ! adhoc )); then
+identity="${SIGN_IDENTITY:--}"
+if (( ! adhoc )) && [[ "$identity" == "-" ]]; then
   found=$(security find-identity -v -p codesigning 2>/dev/null | grep -E '"(Developer ID Application|Apple Development)' | head -1 | sed -E 's/.*"(.*)"/\1/' || true)
   [[ -n "$found" ]] && identity="$found"
 fi
-if ! codesign --force --options runtime --entitlements Resources/TouchDeck.entitlements --sign "$identity" "$app" 2>/dev/null; then
+# Notarisation wants a time stamp from Apple's server, which only a Developer ID gets.
+stamp=(); [[ "$identity" == "Developer ID"* ]] && stamp=(--timestamp)
+if ! codesign --force $stamp --options runtime --entitlements Resources/TouchDeck.entitlements --sign "$identity" "$app" 2>/dev/null; then
+  if [[ -n "${SIGN_IDENTITY:-}" ]]; then echo "Could not sign with $SIGN_IDENTITY."; exit 1; fi
   identity="-"
   codesign --force --options runtime --entitlements Resources/TouchDeck.entitlements --sign - "$app"
 fi

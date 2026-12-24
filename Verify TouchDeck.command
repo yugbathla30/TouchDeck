@@ -26,7 +26,7 @@ say "2. Building with your Xcode"
 if Scripts/build-app.sh > "$out/build.log" 2>&1; then
   app="build/TouchDeck.app"; note "Native build: ok ($(tail -2 "$out/build.log" | head -1))"
 else
-  app="TouchDeck.app"; note "Native build: FAILED, see build.log. Using the ready-made app for the rest."
+  note "Native build: FAILED, see build.log"; exit 1
 fi
 
 say "3. Unit tests"

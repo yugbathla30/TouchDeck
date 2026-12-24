@@ -1,8 +1,22 @@
+# Build output
 .build/
+.swiftpm/
 build/
-.DS_Store
-.sync/
-Probe/results/
+dist/
+*.app
+*.dmg
 Probe/trackpad-probe
+
+# Logs of local checks. They name the Mac and the signing certificate.
+Probe/results/
 verification/results/
+
+# macOS and Xcode
+.DS_Store
+._*
+xcuserdata/
 *.xcuserstate
+DerivedData/
+
+# Transfer leftovers
+.sync/

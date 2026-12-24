@@ -7,7 +7,7 @@ mkdir -p "$out"
 report="$out/live.jsonl"
 app=build/TouchDeck.app; [[ "$1" == "--no-build" ]] || {
   print -P "\n  %BTouchDeck live check%b\n\n  Building the newest version first, about half a minute."
-  Scripts/build-app.sh > "$out/build.log" 2>&1 || { app=TouchDeck.app; print "  That build failed, so the ready-made app is used."; }
+  Scripts/build-app.sh > "$out/build.log" 2>&1 || { print "  The build failed. See $out/build.log"; exit 1; }
 }
 
 pkill -x TouchDeck && sleep 1

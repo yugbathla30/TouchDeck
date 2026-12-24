@@ -221,12 +221,11 @@ and export, a test view. TouchDeck needs all but DDC to feel finished, and gains
 
 ### 10. What I could not verify
 
-- Kinara's issue list. It could not be loaded. Issue #3 comes from the release notes.
+- Kinara's issue list could not be loaded. Issue #3 comes from the release notes.
 - Hacker News and Reddit were not searched. Swish and Multitouch features were not checked.
-- Slidr, MacFader, EdgeBar, Padrail, EdgeVolume and Haptiker were not read, so "not found" does not cover them. Brink's page calls TrackEdge
-  "hidden buttons", which could mean tap zones. Look at both before claiming that cells are unique.
-- Brink's, WheelClick's and TrackEdge's were stored copies (TrackEdge's from
-  7 November), so details may differ from the live pages.
+- Slidr, MacFader, EdgeBar, Padrail, EdgeVolume and Haptiker were not read, so "not found" does not cover them. Brink's page describes TrackEdge
+  as hidden buttons, which could mean tap zones. Look at both before claiming that cells are unique.
+- Brink's, WheelClick's and TrackEdge's pages were stored copies (TrackEdge's from 7 November), so details may differ from the live pages.
 
 ---
 
