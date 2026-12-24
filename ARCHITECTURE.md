@@ -73,7 +73,7 @@ Each is loaded by name when first needed, checked, and kept in one file. If a sy
 
 | Framework | For | If it disappears |
 |---|---|---|
-| MultitouchSupport | finger positions for the whole Mac; the firm haptic setting | gestures stop; `WindowTouchProvider` still shows touches inside TouchDeck's window |
+| MultitouchSupport | finger positions for the whole Mac | gestures stop; `WindowTouchProvider` still shows touches inside TouchDeck's window |
 | DisplayServices | built-in display brightness | the action reports unavailable |
 | CoreBrightness | keyboard light | the action reports unavailable |
 | login.framework | locking at once | ⌃⌘Q through Accessibility |
