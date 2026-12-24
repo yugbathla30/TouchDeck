@@ -73,7 +73,7 @@ public struct ResolvedZone: Hashable, Sendable, Identifiable {
 
 /// The whole setup. This is what is saved, exported and imported.
 public struct Configuration: Codable, Hashable, Sendable {
-    public static let currentVersion = 1
+    public static let currentVersion = 2
 
     public var version: Int
     /// Zones used in every app unless its profile says otherwise.
@@ -193,6 +193,12 @@ public struct Configuration: Codable, Hashable, Sendable {
             }
         }
         var c = self
+        if version < 2 {
+            // Too strict for real fingers, as a recording on a MacBook Air showed. Values somebody chose stay.
+            let old = (tap: 0.24, width: 10.0), new = GestureSettings.default
+            if gestures.tapMaxDuration == old.tap { c.gestures.tapMaxDuration = new.tapMaxDuration }
+            if gestures.palmWidth == old.width { c.gestures.palmWidth = new.palmWidth }
+        }
         c.version = Self.currentVersion
         c.everywhere = clean(everywhere)
         let shared = Set(c.everywhere.map(\.id))

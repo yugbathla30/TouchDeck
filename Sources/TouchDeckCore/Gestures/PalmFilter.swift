@@ -7,6 +7,10 @@ struct PalmFilter: Sendable {
     /// Below this speed, in millimetres per second, a long contact really is long. A fast
     /// fingertip leaves a smear just as long, but never as wide.
     static let stillSpeed = 120.0
+    /// A contact both long and wide is a palm before it is as wide as one: its two sides,
+    /// multiplied, reach this many millimetres times the palm width. Fingers on a MacBook
+    /// Air measured up to 142 mm², even in a force click, and landing palms from 163 mm².
+    static let bulk = 14.0
 
     private struct Track: Sendable {
         var id: Int
@@ -51,7 +55,7 @@ struct PalmFilter: Sendable {
     static func isPalm(_ contact: Contact, isStill: Bool, width: Double, length: Double) -> Bool {
         let short = min(contact.majorAxis, contact.minorAxis), long = max(contact.majorAxis, contact.minorAxis)
         guard short > 0, long.isFinite else { return false }
-        return short >= width || (isStill && long >= length)
+        return short >= width || (isStill && (long >= length || short * long >= width * bulk))
     }
 }
 

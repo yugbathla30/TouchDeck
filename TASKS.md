@@ -11,11 +11,11 @@
 
 ## Phase 3. Hardware proof of concept
 - [x] Standalone probe that logs raw contacts and compares four ways of holding the pointer
-- [ ] Mac: run the probe
+- [x] Mac: run the probe
 
 ## Phase 4. Design
 - [x] Design tokens, icon, main window, Studio, settings, introduction, HUD, menu bar
-- [ ] Mac: look at every screen, light and dark
+- [x] Mac: look at every screen, light and dark
 
 ## Phase 5. Core engineering
 - [x] Gesture engine, trackpad provider, public fallback, pointer hold, click filter, haptics
@@ -31,8 +31,9 @@
 ## Phase 7. Validation
 - [x] Unit tests in Swift 6 mode
 - [x] Independent review: 30 findings, all fixed or answered
-- [ ] Mac: native build and system tests with Xcode
-- [ ] Mac: self-test, CPU and memory while idle, sliding and pointing
+- [x] Mac: native build and system tests with Xcode
+- [x] Mac: self-test; replaying recorded touches found and fixed two faults
+- [ ] Mac: live check of the finished app, with CPU and memory while sliding and pointing
 - [ ] Mac: media, permissions, sleep and wake, several displays
 
 ## Phase 8. Delivery

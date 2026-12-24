@@ -130,7 +130,7 @@ struct LabelledTrackpad: View {
     }
 
     private func sentence(_ binding: GestureBinding) -> String {
-        binding.trigger.title + (binding.modifiers.isEmpty ? "" : " with \(binding.modifiers.symbols.trimmingCharacters(in: .whitespaces))")
+        binding.trigger.title + (binding.modifiers.isEmpty ? "" : " with\u{00A0}\(binding.modifiers.symbols.trimmingCharacters(in: .whitespaces))")
     }
 }
 

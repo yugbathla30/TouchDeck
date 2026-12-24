@@ -16,8 +16,14 @@ import TouchDeckCore
 
     public struct Statistics: Hashable, Sendable {
         public var framesSeen = 0
-        /// Touches left to macOS, for whatever reason.
-        public var touchesIgnored = 0
+        /// Touches left to macOS, by reason.
+        public var ignored: [TouchRejection: Int] = [:]
+        /// How often each zone was used.
+        public var gestures: [ZoneID: Int] = [:]
+        /// From the sensor's time stamp until the action had run, in seconds.
+        public var deliveries = 0
+        public var totalDelay = 0.0
+        public var longestDelay = 0.0
     }
 
     public var onEvents: @MainActor ([GestureEvent]) -> Void = { _ in }
@@ -198,7 +204,7 @@ private final class RuntimeCore: @unchecked Sendable {
             let after = state.engine.verdict
             if before != after {
                 if case .considering = after, state.holdsPointer { state.landing = PointerHold.location }
-                if case .ignored = after { if case .ignored = before {} else { state.statistics.touchesIgnored += 1 } }
+                if case .ignored(let reason) = after { if case .ignored = before {} else { state.statistics.ignored[reason, default: 0] += 1 } }
             }
             finish(&state, events, frame)
             if case .active = after { pointer.keep() }
@@ -229,6 +235,7 @@ private final class RuntimeCore: @unchecked Sendable {
         for event in events {
             switch event {
             case .began(let session):
+                state.statistics.gestures[session.zone, default: 0] += 1
                 if session.binding.fingers > 1 {
                     clicks.claimScrolling()
                 } else if state.holdsPointer {
@@ -238,6 +245,8 @@ private final class RuntimeCore: @unchecked Sendable {
                 pointer.end()
                 clicks.releaseScrolling()
             case .fired(let session):
+                // Everything else was counted when it began.
+                if [.tap, .doubleTap].contains(session.binding.trigger) { state.statistics.gestures[session.zone, default: 0] += 1 }
                 if session.binding.trigger.isStationary { clicks.dropClick() }
             case .moved: break
             }
@@ -247,7 +256,17 @@ private final class RuntimeCore: @unchecked Sendable {
             let now = Self.now
             let start = state.ownKeys.map { now - $0.upperBound < 1 ? $0.lowerBound : now } ?? now
             state.ownKeys = start...(now + 0.3)
-            DispatchQueue.main.async { [self] in MainActor.assumeIsolated { deliverEvents(events) } }
+            let stamp = frame?.time
+            DispatchQueue.main.async { [self] in
+                MainActor.assumeIsolated { deliverEvents(events) }
+                guard let stamp else { return }
+                let delay = Self.now - stamp
+                self.state.withLockUnchecked {
+                    $0.statistics.deliveries += 1
+                    $0.statistics.totalDelay += delay
+                    $0.statistics.longestDelay = max($0.statistics.longestDelay, delay)
+                }
+            }
         }
         let next = state.engine.nextDeadline
         if next != state.deadline {

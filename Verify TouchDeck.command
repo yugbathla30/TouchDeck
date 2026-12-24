@@ -46,23 +46,8 @@ say "5. Drawing every screen (windows open out of sight)"
 open -n -W "$app" --args --render "$PWD/$out/screens" 2>> "$out/open.log"
 screens=("$out"/screens/*.png(N)); note "Screens drawn: ${#screens}"
 
-say "6. Idle cost: keep your hands off the trackpad for 60 seconds"
-open -n -g "$app" --args -hasFinishedOnboarding YES -opensWindowAtLaunch NO 2>> "$out/open.log"
-sleep 2; pid=$(pgrep -nx TouchDeck)
-seconds() { ps -o cputime= -p $pid | awk -F: '{ s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print s }'; }
-memory() { footprint -p $pid 2>/dev/null | awk '/phys_footprint:/ { print $2, $3; exit }'; }
-sleep 12
-if [[ -z "$pid" ]] || ! kill -0 $pid 2>/dev/null; then note "The app did not stay open, see open.log"; else
-  a=$(seconds); sleep 60; b=$(seconds)
-  note "Idle for 60 s: $(( (b - a) * 100 / 60.0 ))% of one core, memory $(memory)"
-  say "7. Cost in use (needs your finger): slide up and down the right edge for 20 seconds"
-  a=$(seconds); sleep 20; b=$(seconds)
-  note "Sliding for 20 s: $(( (b - a) * 100 / 20.0 ))% of one core, memory $(memory)"
-  say "8. Cost while pointing: move the pointer around the middle of the trackpad for 15 seconds"
-  a=$(seconds); sleep 15; b=$(seconds)
-  note "Pointing for 15 s: $(( (b - a) * 100 / 15.0 ))% of one core, memory $(memory)"
-  kill $pid 2>/dev/null
-fi
+say "6. Live check (needs your finger, about a minute and a half)"
+zsh "Live Check.command" --no-build
 
 say "Summary"
 sed 's/^/  /' "$out/summary.txt"

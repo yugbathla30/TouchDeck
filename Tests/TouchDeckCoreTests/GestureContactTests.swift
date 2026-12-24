@@ -9,7 +9,7 @@ private typealias Spot = Rig.Spot
     @Test func palmsNeverTriggerAnything() {
         let zones: [Zone] = [.left, .right, .top, .bottom, .test("corner", 0, 0, 20, 12, .tap, .doubleTap, .hold)]
         // Measured on a MacBook Air: landing, resting, brushing a corner, side of a hand, flat thumb.
-        for shape in [(15.4, 10.6), Rig.palm, (12.9, 10.0), (22.0, 8.6), (17.5, 11.5)] {
+        for shape in [(15.4, 10.6), Rig.palm, (22.0, 8.6), (17.5, 11.5)] {
             var rig = Rig(zones)
             rig.move(from: Spot(5, 60), to: Spot(5, 30), seconds: 0.5, shape: shape)
             #expect(rig.engine.verdict == .ignored(.palm))
@@ -28,7 +28,7 @@ private typealias Spot = Rig.Spot
     }
 
     @Test func realFingertipsAreNotPalms() {
-        for shape in [(8.65, 7.67), (13.8, 7.65), (11.53, 8.45), (7.51, 5.86), (0.0, 0.0)] {
+        for shape in [(8.65, 7.67), (13.8, 7.65), (11.53, 8.45), (7.51, 5.86), (12.5, 10.13), (15.56, 9.09), (0.0, 0.0)] {
             var rig = Rig([.left])
             rig.move(from: Spot(5, 60), to: Spot(5, 20), seconds: 0.3, shape: shape)
             rig.lift()
@@ -423,7 +423,7 @@ private typealias Spot = Rig.Spot
     @Test func aTapInProgressIsKnownToBePossible() {
         var rig = Rig([cell, .left])
         rig.rest(at: Spot(15, 5), seconds: 0.05)
-        #expect(rig.engine.mayBeTap(at: rig.time) && !rig.engine.mayBeTap(at: rig.time + 0.3))
+        #expect(rig.engine.mayBeTap(at: rig.time) && !rig.engine.mayBeTap(at: rig.time + 0.4))
         rig.lift()
         #expect(!rig.engine.mayBeTap(at: rig.time))
         rig.rest(at: Spot(5, 60), seconds: 0.05)

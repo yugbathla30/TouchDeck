@@ -39,14 +39,8 @@ public final class MultitouchProvider: TrackpadInputProvider, @unchecked Sendabl
 
     public var devices: [TrackpadDevice] { FrameLink.shared.devices }
 
-    /// The trackpad a finger touched last, so haptics can answer on the same one.
+    /// The trackpad a finger touched last.
     public static var touchedDeviceID: UInt64? { FrameLink.shared.touchedDeviceID }
-
-    /// The trackpad in use if it has a motor, otherwise one that does.
-    static var hapticDeviceID: UInt64? {
-        let able = FrameLink.shared.devices.filter { $0.supportsHaptics && $0.id != 0 }
-        return (able.first { $0.id == touchedDeviceID } ?? able.first)?.id
-    }
 
     /// Throws `noTrackpad` when none is connected, and still starts by itself once one appears.
     public func start(_ handler: @escaping @Sendable (TouchFrame) -> Void) throws {

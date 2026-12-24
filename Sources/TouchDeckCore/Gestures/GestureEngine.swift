@@ -188,7 +188,13 @@ public struct GestureEngine: Sendable {
         landed = time
         let point = first.position.onSurface
         var zones: [Zone] = []
-        if let point { for zone in plan.zones where zone.frame.contains(point) { zones.append(zone) } }
+        if let point {
+            for zone in plan.zones where zone.frame.contains(point) { zones.append(zone) }
+            // Last, so a corner belongs to its own zone and only lends itself to slides that zone cannot use.
+            for corner in plan.corners where corner.reach(on: frame.surface.usable).contains(point) && !zones.contains(where: { $0.id == corner.zone.id }) {
+                zones.append(corner.zone)
+            }
+        }
         guard let point, let top = zones.first else {
             settleWaiting(time, &events)
             phase = .ignored
@@ -531,6 +537,8 @@ private extension GestureEngine {
         let settings: GestureSettings
         /// Only zones that can do something, the winner first where they overlap.
         let zones: [Zone]
+        /// Edge zones, as slides that start in the corner beyond their ends see them.
+        let corners: [Corner]
 
         init(settings: GestureSettings, zones: [Zone]) {
             self.settings = settings.repaired()
@@ -547,6 +555,47 @@ private extension GestureEngine {
                 usable = order.map { usable[$0] }
             }
             self.zones = usable
+            corners = usable.compactMap(Corner.init)
+        }
+    }
+
+    /// People start a slide along an edge from the very corner, even where the corner belongs
+    /// to another zone or to none. The direction then says which edge was meant.
+    struct Corner: Sendable {
+        /// The zone with only the slides that run along its edge.
+        let zone: Zone
+        private let isUpright: Bool
+
+        /// How far beyond its ends a zone reaches, in millimetres.
+        private static let length = 14.0
+        /// How close to the rim of the trackpad a zone must be to count as an edge.
+        private static let rim = 0.02
+
+        init?(_ zone: Zone) {
+            let frame = zone.frame
+            isUpright = frame.height > frame.width
+            let touchesRim = isUpright ? frame.x <= Self.rim || frame.maxX >= 1 - Self.rim : frame.y <= Self.rim || frame.maxY >= 1 - Self.rim
+            guard touchesRim else { return nil }
+            let slides: [GestureTrigger] = isUpright ? [.slideVertical, .holdSlideVertical] : [.slideHorizontal, .holdSlideHorizontal]
+            var zone = zone
+            zone.bindings.removeAll { !slides.contains($0.trigger) }
+            guard !zone.bindings.isEmpty else { return nil }
+            self.zone = zone
+        }
+
+        /// The zone's frame, made longer where only a corner lies between it and the end of the trackpad.
+        func reach(on surface: SurfaceSize) -> SurfaceRect {
+            var frame = zone.frame
+            if isUpright {
+                let reach = Self.length / surface.height
+                let top = frame.y <= reach ? 0 : frame.y, bottom = frame.maxY >= 1 - reach ? 1 : frame.maxY
+                (frame.y, frame.height) = (top, bottom - top)
+            } else {
+                let reach = Self.length / surface.width
+                let left = frame.x <= reach ? 0 : frame.x, right = frame.maxX >= 1 - reach ? 1 : frame.maxX
+                (frame.x, frame.width) = (left, right - left)
+            }
+            return frame
         }
     }
 
@@ -682,7 +731,7 @@ extension GestureSettings {
         s.typingGuard = fix(typingGuard, 0...5, d.typingGuard)
         s.cooldown = fix(cooldown, 0...5, d.cooldown)
         // Never so small that a firm fingertip counts as a palm.
-        s.palmWidth = fix(palmWidth, 9...60, d.palmWidth)
+        s.palmWidth = fix(palmWidth, 10.5...60, d.palmWidth)
         s.palmLength = fix(palmLength, 15...120, d.palmLength)
         s.fineRatio = fix(fineRatio, 0.02...1, d.fineRatio)
         return s

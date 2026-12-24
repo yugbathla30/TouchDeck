@@ -13,7 +13,8 @@ Three kinds of evidence are kept apart on purpose:
 | `swift test` | unit tests; on a Mac also the system tests, which change nothing and ask for nothing |
 | `TouchDeck.app/Contents/MacOS/TouchDeck --self-test <folder>` | moves brightness, volume and the keyboard light a little and puts them back; checks players, shortcuts, private functions and permissions; writes `self-test.md` |
 | `TouchDeck.app/Contents/MacOS/TouchDeck --render <folder>` | draws every screen in light and dark to PNG files |
-| `Verify TouchDeck.command` | all of the above, plus the trackpad test, a native build, and CPU and memory while idle, sliding and pointing |
+| `Live Check.command` | runs the real app while you slide on both edges, point and rest; asks what you saw; records gestures, ignored touches, delay, CPU and memory |
+| `Verify TouchDeck.command` | all of the above, plus the trackpad test and a native build |
 
 ## Unit tests (simulated)
 
@@ -30,7 +31,30 @@ Run with Swift 6.1.3 in Swift 6 language mode.
 
 To check that the engine tests can fail, 29 mistakes were planted one at a time in a copy of the engine. The tests caught all 29.
 
+## Recorded touches
+
+`Tests/TouchDeckCoreTests/Fixtures/macbook-air-m4.json` holds touches recorded on a MacBook Air by the trackpad test. The suite replays them through the engine. This
+is how two faults were found that synthetic touches had missed: slides that began in a bottom corner were ignored, and one firm slide was taken for a palm.
+
 ## On the Mac
 
-See `verification/results` for the raw logs of each run.
+24 December 2026, MacBook Air M4 (Mac16,13), macOS 26.6.2, Xcode 27.2, Swift 6.4.2. Raw logs are in `verification/results` and `Probe/results`.
 
+| Checked | Result |
+|---|---|
+| Native build, signed with an Apple Development certificate | ok |
+| Unit tests (141 at the time) and 9 system tests | all passed |
+| Raw contacts for the whole Mac, with Terminal in front and Accessibility not granted | yes, 125 frames a second; trackpad 142.7 × 85.1 mm |
+| Holding the pointer from the background | detaching alone does nothing (it drifted up to 708 points); putting it back works (1 point at most); both together 0 points |
+| Display brightness, keyboard brightness, volume, mute | changed, read back and restored |
+| Private functions TouchDeck looks for | all 7 present |
+| Now playing | read a paused Spotify track |
+| Ticks through AppKit | felt |
+| Ticks through the private motor calls | calls succeed, nothing felt; removed |
+| Every screen in light and dark | 34 pictures drawn and looked at |
+| Idle for 60 s | no measurable CPU time (resolution 10 ms), 12 MB |
+
+Not valid: the CPU figure for sliding in that run was zero, and it did not record whether any gesture arrived. `Live Check.command` replaces it.
+
+**Not yet tried on the Mac:** the finished app acting on a real slide, the corner and palm fixes, media scrubbing in any player, anything that needs Accessibility, sleep and
+wake, several displays, several days of use.

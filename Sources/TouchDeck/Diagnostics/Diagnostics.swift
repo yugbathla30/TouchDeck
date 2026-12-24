@@ -58,6 +58,7 @@ import TouchDeckSystem
         defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
         let model = AppModel(store: ConfigurationStore(folder: scratch), preferences: Preferences(defaults: defaults), services: SystemServices(defaults: defaults))
         await model.services.installedApps.load()
+        let installed = model.services.installedApps.all.map(\.bundleID)
         let nothing = SetupFileActions(importSetup: {}, exportSetup: {}, resetSetup: {}, showOnboarding: {})
 
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -71,7 +72,7 @@ import TouchDeckSystem
             model.destination = .studio
             model.edit("Render") { setup in
                 for i in setup.everywhere.indices { setup.everywhere[i].isEnabled = true }
-                setup.profiles = [ProfileTemplate.browser.profile(), ProfileTemplate.editor.profile()]
+                setup.profiles = [ProfileTemplate.browser.profile(for: installed), ProfileTemplate.editor.profile(for: installed)]
             }
             model.selectedZoneID = .leftEdge
             try await picture("\(name)-studio-zone", MainView(model: model, actions: nothing), NSSize(width: 1120, height: 700))
@@ -104,6 +105,10 @@ import TouchDeckSystem
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
+        if !titled {
+            window.isOpaque = false
+            window.backgroundColor = .clear
+        }
         window.setContentSize(size)
         // Off to the side, so nothing flashes in front of the person.
         window.setFrameOrigin(NSPoint(x: -12_000, y: 200))

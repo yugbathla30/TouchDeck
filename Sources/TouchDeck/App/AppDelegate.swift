@@ -16,6 +16,7 @@ import UniformTypeIdentifiers
     /// A setup file that was opened to start the app. macOS hands it over before launching has finished.
     private var waitingFile: URL?
     private var isAsking = false
+    private var report: LiveReport?
 
     static var supportFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TouchDeck", isDirectory: true)
@@ -32,6 +33,9 @@ import UniformTypeIdentifiers
         observePreferences()
         model.startEngineIfNeeded()
         if !preferences.hasFinishedOnboarding { showOnboarding() } else if preferences.opensWindowAtLaunch || waitingFile != nil { open(.overview) }
+        if let i = CommandLine.arguments.firstIndex(of: "--live-report"), CommandLine.arguments.indices.contains(i + 1) {
+            report = LiveReport(model: model, file: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+        }
         if let file = waitingFile {
             waitingFile = nil
             importSetup(from: file)

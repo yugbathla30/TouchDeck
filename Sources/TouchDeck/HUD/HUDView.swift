@@ -59,8 +59,8 @@ struct HUDView: View {
         Image(systemName: symbol).font(.system(size: 15, weight: .medium)).frame(width: 22)
     }
 
-    /// Side padding, the symbol and the gap beside it.
-    private static let chrome: CGFloat = 14 * 2 + 22 + 10
+    /// Side padding, the symbol, and the gaps on both sides of the text.
+    private static let chrome: CGFloat = 14 * 2 + 22 + 10 * 2
 
     static func size(for feedback: Feedback) -> CGSize {
         switch feedback {

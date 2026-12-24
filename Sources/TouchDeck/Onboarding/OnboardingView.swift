@@ -47,7 +47,7 @@ struct OnboardingView: View {
         VStack(spacing: Space.xl) {
             heading("The edges of your trackpad become controls",
                     "Slide a finger along an edge to change brightness, volume or what is playing. The rest of the trackpad works as it always has.")
-            LabelledTrackpad(model: model, zones: model.configuration.zones(in: nil).filter { $0.zone.isEnabled }, padWidth: 330, opensStudio: false)
+            LabelledTrackpad(model: model, zones: model.configuration.zones(in: nil).filter { $0.zone.isEnabled }, padWidth: 312, opensStudio: false)
         }
         .padding(.horizontal, Space.xl)
         .padding(.top, Space.xl)

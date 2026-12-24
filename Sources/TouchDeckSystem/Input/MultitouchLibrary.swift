@@ -5,7 +5,6 @@ import TouchDeckCore
 /// Apple's private MultitouchSupport framework. Nothing links against it.
 struct MultitouchLibrary: @unchecked Sendable {
     typealias Device = UnsafeMutableRawPointer
-    typealias Actuator = UnsafeMutableRawPointer
 
     let createList: @convention(c) () -> Unmanaged<CFArray>?
     let register: @convention(c) (Device, CMTFrameCallback) -> Void
@@ -23,10 +22,6 @@ struct MultitouchLibrary: @unchecked Sendable {
     let isBuiltIn: (@convention(c) (Device) -> Bool)?
     let supportsForce: (@convention(c) (Device) -> Bool)?
     let supportsActuation: (@convention(c) (Device) -> Bool)?
-    let createActuator: (@convention(c) (UInt64) -> Actuator?)?
-    let openActuator: (@convention(c) (Actuator, UInt32) -> Int32)?
-    let closeActuator: (@convention(c) (Actuator) -> Int32)?
-    let actuate: (@convention(c) (Actuator, Int32, UInt32, Float, Float) -> Int32)?
 
     static let shared: Result<MultitouchLibrary, InputError> = {
         guard let library = SystemLibrary("/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport") else {
@@ -45,9 +40,7 @@ struct MultitouchLibrary: @unchecked Sendable {
             surface: library.function("MTDeviceGetSensorSurfaceDimensions"), grid: library.function("MTDeviceGetSensorDimensions"),
             family: library.function("MTDeviceGetFamilyID"), identifier: library.function("MTDeviceGetDeviceID"),
             isBuiltIn: library.function("MTDeviceIsBuiltIn"), supportsForce: library.function("MTDeviceSupportsForce"),
-            supportsActuation: library.function("MTDeviceSupportsActuation"), createActuator: library.function("MTActuatorCreateFromDeviceID"),
-            openActuator: library.function("MTActuatorOpen"), closeActuator: library.function("MTActuatorClose"),
-            actuate: library.function("MTActuatorActuate")))
+            supportsActuation: library.function("MTDeviceSupportsActuation")))
     }()
 
     /// Every trackpad connected now, and what keeps them alive.

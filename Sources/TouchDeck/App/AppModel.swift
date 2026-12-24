@@ -78,6 +78,8 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         didSet { if editedProfileID != oldValue, lookers.contains(.studio) { applyZones() } }
     }
     var selectedZoneID: ZoneID?
+    /// Problems shown since the start, for a live report.
+    @ObservationIgnored private(set) var problems: [String] = []
     @ObservationIgnored weak var undoManager: UndoManager?
     /// Asks before a risky action. Set by the app delegate, which owns the windows.
     @ObservationIgnored var askToRun: @MainActor (ActionDescriptor, ActionReference) async -> Bool = { _, _ in false }
@@ -120,11 +122,11 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
             return
         }
         if case .automation(let id) = permission {
-            hud.show(.problem("TouchDeck is not allowed to control \(services.installedApps.name(for: id) ?? "this app"). Open TouchDeck to allow it."))
+            show(.problem("TouchDeck is not allowed to control \(services.installedApps.name(for: id) ?? "this app"). Open TouchDeck to allow it."))
             return
         }
         let limited = permission == .accessibility && services.permissions.accessibilityIsLimited
-        hud.show(.problem(limited ? "\(name) needs Accessibility for the whole Mac, not only for chosen apps." : "\(name) needs \(permission.title). Open TouchDeck to allow it."))
+        show(.problem(limited ? "\(name) needs Accessibility for the whole Mac, not only for chosen apps." : "\(name) needs \(permission.title). Open TouchDeck to allow it."))
     }
 
     // MARK: Engine
@@ -276,6 +278,7 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
 
 extension AppModel: FeedbackPresenting {
     func show(_ feedback: Feedback) {
+        if case .problem(let text) = feedback, problems.count < 50, problems.last != text { problems.append(text) }
         lastFeedback = feedback
         hud.show(feedback)
     }

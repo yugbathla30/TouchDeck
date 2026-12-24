@@ -336,7 +336,7 @@ private typealias Spot = Rig.Spot
 
     @Test func longAndWanderingTouchesAreNotTaps() {
         var rig = Rig([cell])
-        rig.tap(Spot(15, 5), seconds: 0.3)
+        rig.tap(Spot(15, 5), seconds: 0.4)
         #expect(rig.engine.verdict == .ignored(.tooSlow))
         rig.move(from: Spot(15, 5), to: Spot(17.7, 5), seconds: 0.08)
         rig.lift()

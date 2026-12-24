@@ -11,7 +11,13 @@ public struct GestureSettings: Codable, Hashable, Sendable {
         case listOrder
     }
 
-    public enum Haptics: String, Codable, CaseIterable, Sendable { case off, light, firm }
+    public enum Haptics: String, Codable, CaseIterable, Sendable {
+        case off, light
+        /// Version 1 also had "firm", which nobody could feel.
+        public init(from decoder: any Decoder) throws {
+            self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .light
+        }
+    }
 
     /// Travel along the zone's axis before a slide counts.
     public var activationDistance: Double
@@ -38,10 +44,10 @@ public struct GestureSettings: Codable, Hashable, Sendable {
     public var fineRatio: Double
     public var haptics: Haptics
 
-    public init(activationDistance: Double = 3, straightness: Double = 1.6, tapMaxDuration: Double = 0.24,
+    public init(activationDistance: Double = 3, straightness: Double = 1.6, tapMaxDuration: Double = 0.35,
                 tapMaxTravel: Double = 2.4, doubleTapGap: Double = 0.28, holdDuration: Double = 0.42,
                 swipeDistance: Double = 10, typingGuard: Double = 0.4, cooldown: Double = 0.12,
-                ignoresPalms: Bool = true, palmWidth: Double = 10, palmLength: Double = 17,
+                ignoresPalms: Bool = true, palmWidth: Double = 11, palmLength: Double = 17,
                 overlap: Overlap = .smallest, holdsPointer: Bool = true, fineRatio: Double = 0.25,
                 haptics: Haptics = .light) {
         self.activationDistance = activationDistance
