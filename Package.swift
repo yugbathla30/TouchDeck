@@ -10,7 +10,7 @@ var targets: [Target] = [
     // Zones, gestures, actions, profiles, storage. No Apple UI frameworks, so its
     // tests also run on Linux.
     .target(name: "TouchDeckCore", swiftSettings: [.swiftLanguageMode(mode)]),
-    .testTarget(name: "TouchDeckCoreTests", dependencies: ["TouchDeckCore"], swiftSettings: [.swiftLanguageMode(mode)]),
+    .testTarget(name: "TouchDeckCoreTests", dependencies: ["TouchDeckCore"], exclude: ["Fixtures"], swiftSettings: [.swiftLanguageMode(mode)]),
 ]
 
 #if os(macOS)

@@ -36,9 +36,14 @@ To check that the engine tests can fail, 29 mistakes were planted one at a time 
 `Tests/TouchDeckCoreTests/Fixtures/macbook-air-m4.json` holds touches recorded on a MacBook Air by the trackpad test. The suite replays them through the engine. This
 is how two faults were found that synthetic touches had missed: slides that began in a bottom corner were ignored, and one firm slide was taken for a palm.
 
+## The disk image
+
+`TouchDeck-1.0.0.dmg`, packed with `Scripts/cross-build/make-dmg.sh`: the file system passes `fsck.hfsplus`, the app inside is identical to the build, its executable bit and
+the Applications link are in place. **Not yet done:** opening it in Finder, launching the app from it, and running `Scripts/package-dmg.sh` or the GitHub workflows.
+
 ## On the Mac
 
-24 December 2026, MacBook Air M4 (Mac16,13), macOS 26.6.2, Xcode 27.2, Swift 6.4.2. Raw logs are in `verification/results` and `Probe/results`.
+24 December 2026, MacBook Air M4 (Mac16,13), macOS 26.6.2, Xcode 27.2, Swift 6.4.2. The raw logs stay on that Mac, because they name its signing certificate.
 
 | Checked | Result |
 |---|---|
