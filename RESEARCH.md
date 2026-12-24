@@ -31,6 +31,7 @@ automation than TouchDeck will. fadr, Glide and SlideSense could not be found as
 **What only the hardware can confirm** is listed in `TESTING.md` and `KNOWN_LIMITATIONS.md`.
 
 
+
 ---
 
 # Part 1. Competitors
@@ -311,6 +312,8 @@ cannot tell us because it demands Accessibility first. The probe logs permission
 | `SetsCursorInBackground` (private) | none | lets a background app hide the pointer | EP, DF |
 
 - EP detaches and warps every frame, with a 3 s watchdog. KIN warps to where the finger landed, then drops moves and warps again.
+- **C** EP: scroll events it posts do not arrive while the pointer is detached. LM posts them while warping, in a shipping feature.
+  So for the scroll action we only warp.
 - Chosen: (1) note the pointer when a finger lands in a zone; (2) on acceptance detach and put it back there; (3) on each frame warp
   only if it drifted; (4) on the end re-attach, which also ends the pause after a warp (**I**); (5) let go after 1 s without frames,
   on quit and on failure. We do not hide the pointer. **U** Whether detach alone works from the background on 26 and 27: probe.
@@ -322,7 +325,8 @@ cannot tell us because it demands Accessibility first. The probe logs permission
   means a real press: let it through. **C** If Accessibility is removed while a tap is on, input can freeze (MC MIGRATIONS.md).
   **C** On 27 `AXIsProcessTrusted()` said yes for minutes after removal, so KIN creates a throwaway tap to check. macOS switches off
   slow taps: run ours on its own thread. With tap dragging on, macOS delays the click (MC docs), so a double tap may miss (**I**).
-- Chosen: no tap exists unless a zone uses taps or holds and Accessibility is on. Everything else works without it.
+- Chosen: no tap exists unless a zone uses taps or holds, Tap to click is on, and Accessibility is granted. Everything else works
+  without it. In a zone with only a double tap, a lone tap's click is given back after the double tap gap, so it is late, not lost.
 
 ### 6. Palms and thumbs
 
@@ -378,7 +382,7 @@ comes from a repo or a forum thread. "Private" means it can vanish in any update
 - **C** (developer.apple.com/forums/thread/860570) On 27.3 the prompt option shows no alert and does not add the app to the list. The
   person must press + in the pane. The old deep link still opens it. Apple mentions fixes in beta 3; **U** the released state.
 - **C** (KIN log, 2 Nov 2026) On 27 `AXIsProcessTrusted()` can keep saying yes for minutes after access is removed.
-  **C** (LM) `IOHIDCheckAccess(kIOHIDRequestTypePostEvent)` notices the removal; it blocks on tccd, so call it off the main thread.
+  **C** (LM) `IOHIDCheckAccess(kIOHIDRequestTypePostEvent)` notices the removal; it blocks on tccd, so call it off the main thread. We ask it on 27 only.
 - **C** (AT) tccd posts the Darwin notification `com.apple.tcc.access.changed` about 30 ms after every change, for any app. No polling needed.
 
 ### 1. Brightness
@@ -418,7 +422,8 @@ comes from a repo or a forum thread. "Private" means it can vanish in any update
   class in both SDKs. **I** works where the perl route does. About 0.1 to 0.2 s per call (**I**), so once per slide, never on a timer.
 - The perl adapter: BSD-3, `/usr/bin/perl` loads a helper framework; its badge says tested on 27.0 beta (26A5425a). Live updates and artwork, at the
   cost of a permanent perl process and a second binary to sign. **Not bundled**: we need neither.
-- Chosen: our own scripts for known players, then this route for everything else, then media keys.
+- Chosen: our own scripts for known players, then this route for everything else, then media keys. After a move through MediaRemote we read the position
+  again and say so if the player stayed where it was. If sound is playing but macOS reports nothing, the route is closed and we ask for Automation.
 
 ### 5. Seeking, app by app
 
@@ -466,7 +471,8 @@ All positions are seconds unless noted. Every script checks `is running` first a
 
 ### 8. Lock, display, sleep
 
-- Lock: `int SACLockScreenImmediate(void)` in login.framework (private, in both SDKs, no permission). Fallback: ⌃⌘Q with Accessibility (**C** Apple 102650).
+- Lock: `int SACLockScreenImmediate(void)` in login.framework (private, in both SDKs, no permission). Its answer is undocumented, so we check
+  `CGSessionCopyCurrentDictionary()["CGSSessionScreenIsLocked"]`. Fallback: ⌃⌘Q with Accessibility (**C** Apple 102650).
 - Display off: `/usr/bin/pmset displaysleepnow` (**C** KIN). Sleep: `/usr/bin/pmset sleepnow`. No permission, no root (**I**).
 - Screen saver: open `/System/Library/CoreServices/ScreenSaverEngine.app`. Not an action in v1.
 
@@ -499,8 +505,9 @@ All positions are seconds unless noted. Every script checks `is running` first a
 - Set `flags` on every event. Arrows need `.maskNumericPad` and `.maskSecondaryFn`, F-keys `.maskSecondaryFn` (**C** KIN).
   Release modifiers with their own `flagsChanged` events or ⌘ sticks (**C** LM, KIN). **C** (LM) a private event source leaks 16 KB each: make one.
 - Key codes are positions, not letters. ⌘Z, ⌘V and others are looked up in the current layout with `UCKeyTranslate` (**C** LM, Sauce).
-- Text: put it on the pasteboard, press ⌘V, put the old contents back if nothing else changed them. Never type it letter by letter.
-- `IsSecureEventInputEnabled()`: a password field is active. Do not press keys then.
+- Text: put it on the pasteboard, press ⌘V, put the old contents back if nothing else changed them. **C** (SDK NSPasteboard.h) from 15.4 macOS can ask
+  before an app reads the clipboard (`accessBehavior`). Where it asks or refuses, we type the text as Unicode events and leave the clipboard alone.
+- Secure input (a password field, or Terminal's own setting) stops apps from reading keys, not from pressing them (**I**), so we do not check it.
 
 ### 13. App in front
 
