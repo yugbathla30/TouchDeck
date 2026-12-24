@@ -123,8 +123,9 @@ private typealias Spot = Rig.Spot
 
     @Test func aSlowCreepIsPointing() {
         var rig = Rig([.left])
-        rig.move(from: Spot(5, 40), to: Spot(5, 38), seconds: 0.3)
-        rig.move(from: Spot(5, 38), to: Spot(5, 37.4), seconds: 0.9)
+        // Past the reach of a tap, short of the distance that starts a slide.
+        rig.move(from: Spot(5, 40), to: Spot(5, 37.4), seconds: 0.3)
+        rig.move(from: Spot(5, 37.4), to: Spot(5, 37.2), seconds: 0.9)
         #expect(rig.events.isEmpty && rig.engine.verdict == .ignored(.tooSlow))
     }
 
@@ -311,8 +312,8 @@ private typealias Spot = Rig.Spot
 
     @Test func aFingerThatWandersIsNotResting() {
         var rig = Rig([.test("lock", 0, 0, 30, 10, .hold)])
-        rig.move(from: Spot(15, 5), to: Spot(15, 7.2), seconds: 0.3)
-        rig.rest(at: Spot(15, 7.2), seconds: 1)
+        rig.move(from: Spot(15, 5), to: Spot(15, 7.7), seconds: 0.3)
+        rig.rest(at: Spot(15, 7.7), seconds: 1)
         rig.lift()
         #expect(rig.events.isEmpty)
     }
@@ -337,7 +338,7 @@ private typealias Spot = Rig.Spot
         var rig = Rig([cell])
         rig.tap(Spot(15, 5), seconds: 0.3)
         #expect(rig.engine.verdict == .ignored(.tooSlow))
-        rig.move(from: Spot(15, 5), to: Spot(17.2, 5), seconds: 0.08)
+        rig.move(from: Spot(15, 5), to: Spot(17.7, 5), seconds: 0.08)
         rig.lift()
         #expect(rig.events.isEmpty)
         #expect(rig.engine.verdict == .idle)

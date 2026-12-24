@@ -56,7 +56,7 @@ echo "Built $app"
 
 if (( install )); then
   mkdir -p ~/Applications
-  osascript -e 'tell application id "com.yug.TouchDeck" to quit' >/dev/null 2>&1 || true
+  pkill -x TouchDeck || true
   sleep 1
   rm -rf ~/Applications/TouchDeck.app
   ditto "$app" ~/Applications/TouchDeck.app

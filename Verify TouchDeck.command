@@ -12,7 +12,7 @@ clear
 print -P "\n  %BTouchDeck verification%b\n  About five minutes. You are needed only for the trackpad parts, which say so."
 
 { sw_vers; sysctl -n hw.model machdep.cpu.brand_string hw.memsize; xcodebuild -version; xcrun swift --version; } > "$out/environment.txt" 2>&1
-osascript -e 'tell application id "com.yug.TouchDeck" to quit' >/dev/null 2>&1
+pkill -x TouchDeck
 
 if ! ls Probe/results/*.jsonl >/dev/null 2>&1; then
   say "1. Trackpad test (needs your finger, about a minute)"
