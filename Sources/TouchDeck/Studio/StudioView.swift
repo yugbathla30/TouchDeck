@@ -7,7 +7,6 @@ struct StudioView: View {
     @State private var isTesting = false
     /// A frame being dragged. Saved once, when the drag ends.
     @State private var draft: ZoneDraft?
-    @Environment(\.undoManager) private var undoManager
 
     private var profile: Profile? { model.configuration.profile(id: model.editedProfileID) }
 
@@ -26,7 +25,6 @@ struct StudioView: View {
             Divider()
             inspector.frame(width: 312)
         }
-        .onAppear { model.undoManager = undoManager }
         .onChange(of: isTesting) { _, testing in
             model.previewsEditedProfile = testing
             if testing { model.beginLive() } else { model.endLive() }
@@ -70,7 +68,7 @@ struct StudioView: View {
         var active = false
         if isTesting, case .active(let zone, _) = model.live.verdict { active = zone == item.id }
         return ZoneAppearance(isSelected: !isTesting && model.selectedZoneID == item.id, isActive: active,
-                              isDimmed: !item.zone.isEnabled || item.origin == .hidden)
+                              isDimmed: !item.zone.isEnabled)
     }
 
     // MARK: Inspector
@@ -141,7 +139,7 @@ private struct AddZoneMenu: View {
 
     private func add(_ zone: Zone) -> some View {
         Button(zone.name) {
-            // Adding an edge that is hidden or off brings it back.
+            // Adding an edge that is switched off brings it back.
             addAll([zone], named: "Add \(zone.name)")
         }
     }
@@ -150,7 +148,6 @@ private struct AddZoneMenu: View {
         model.edit(name) { setup in
             for var zone in zones {
                 zone.isEnabled = true
-                if let id = model.editedProfileID, let i = setup.profiles.firstIndex(where: { $0.id == id }) { setup.profiles[i].hidden.remove(zone.id) }
                 let existing = setup.zones(in: setup.profile(id: model.editedProfileID)).first { $0.id == zone.id }
                 if var kept = existing?.zone {
                     kept.isEnabled = true

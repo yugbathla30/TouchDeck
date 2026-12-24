@@ -100,13 +100,34 @@ import Testing
         #expect(c.zones(in: c.profile(id: "p")).allSatisfy { $0.origin == .everywhere })
     }
 
-    @Test func removingASharedZoneInAProfileOnlyHidesIt() {
+    @Test func profileKeepsOnlyWhatDiffers() throws {
+        var c = Defaults.configuration
+        c.profiles = [Profile(id: "p", name: "P", bundleIDs: ["x"])]
+        var left = Defaults.leftEdge
+        left.bindings = [.init(.slideVertical, action: Defaults.reference(.zoom))]
+        c.update(left, in: "p")
+        let change = try #require(c.profiles[0].changes.first)
+        #expect(change.frame == nil && change.name == nil && change.response == nil && change.bindings?.count == 1)
+        // Widening the shared edge reaches the profile, whose action stays its own.
+        var wide = Defaults.leftEdge
+        wide.frame.width = 0.12
+        c.update(wide, in: nil)
+        let resolved = try #require(c.activeZones(for: "x").first { $0.id == .leftEdge })
+        #expect(resolved.frame.width == 0.12 && resolved.bindings.first?.action.id == .zoom)
+        // Putting everything back leaves nothing stored.
+        c.update(wide, in: "p")
+        #expect(c.profiles[0].changes.isEmpty)
+    }
+
+    @Test func removingASharedZoneInAProfileOnlySwitchesItOff() {
         var c = Defaults.configuration
         c.profiles = [Profile(id: "p", name: "P", bundleIDs: ["x"])]
         c.remove(.leftEdge, in: "p")
         #expect(!c.activeZones(for: "x").contains { $0.id == .leftEdge })
         #expect(c.activeZones(for: nil).contains { $0.id == .leftEdge })
-        #expect(c.zones(in: c.profile(id: "p")).contains { $0.id == .leftEdge && $0.origin == .hidden })
+        #expect(c.zones(in: c.profile(id: "p")).contains { $0.id == .leftEdge && $0.origin == .changed && !$0.zone.isEnabled })
+        c.remove(.leftEdge, in: nil)
+        #expect(c.profiles[0].changes.isEmpty)
     }
 
     @Test func profileCanStartFromNothing() {
@@ -177,12 +198,19 @@ import Testing
         #expect(throws: ConfigurationStore.StoreError.newerVersion(99)) { try ConfigurationStore.decode(newer) }
     }
 
+    @Test func onlyActionsThatReachOutsideNeedApproval() {
+        #expect(Defaults.reference(.shell, ["command": .text("ls")]).approvalKey == "command:ls")
+        #expect(Defaults.reference(.runShortcut, ["name": .text("Focus")]).approvalKey == "shortcut:Focus")
+        #expect(Defaults.reference(.openURL, ["url": .text("https://example.com")]).approvalKey != nil)
+        #expect(ActionReference(.volume).approvalKey == nil && Defaults.reference(.shell).approvalKey == nil)
+    }
+
     @Test func importListsCommandsAndUnknownActions() throws {
         var c = Defaults.configuration
         c.everywhere[0].set(.init(.tap, action: Defaults.reference(.shell, ["command": .text("rm -rf ~/x")])))
         c.everywhere[0].set(.init(.hold, action: .init("future.action")))
         let preview = try ImportPreview(data: ConfigurationStore.encode(c))
-        #expect(preview.shellCommands == ["rm -rf ~/x"])
+        #expect(preview.needsApproval.compactMap(\.approvalText) == ["rm -rf ~/x"])
         #expect(preview.unknownActions == ["future.action"])
     }
 }

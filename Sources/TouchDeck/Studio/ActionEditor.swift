@@ -111,12 +111,10 @@ struct ActionFieldsForm: View {
         case .text(let placeholder):
             CommitField(text: reference.text(field.key) ?? "", prompt: placeholder) { set(field, .text($0)) }.textFieldStyle(.roundedBorder).controlSize(.small)
         case .url:
-            CommitField(text: reference.text(field.key) ?? "", prompt: "https://example.com") { set(field, .text($0)) }.textFieldStyle(.roundedBorder).controlSize(.small)
+            CommitField(text: reference.text(field.key) ?? "", prompt: "https://example.com") { setAndApprove(field, .text($0)) }.textFieldStyle(.roundedBorder).controlSize(.small)
         case .multilineText(let placeholder):
             CommitField(text: reference.text(field.key) ?? "", prompt: placeholder, isMultiline: true) { text in
-                // Typing a command here is the approval. Commands from an imported file never pass through this field.
-                if descriptor.id == .shell { model.services.scriptApprovals.approve(text) }
-                set(field, .text(text))
+                setAndApprove(field, .text(text))
             }
             .font(descriptor.id == .shell ? .system(size: 12, design: .monospaced) : .detail)
             .textFieldStyle(.roundedBorder)
@@ -146,11 +144,20 @@ struct ActionFieldsForm: View {
         case .application:
             AppPicker(apps: model.services.installedApps, bundleID: reference.text(field.key) ?? "") { set(field, .text($0)) }
         case .shortcut:
-            ShortcutPicker(name: reference.text(field.key) ?? "") { set(field, .text($0)) }
+            ShortcutPicker(name: reference.text(field.key) ?? "") { setAndApprove(field, .text($0)) }
         }
     }
 
     private func number(_ value: ActionValue) -> Double { if case .number(let n) = value { n } else { 0 } }
+
+    /// Entering a command, link or shortcut here is the approval. Those from an imported
+    /// file never pass through these fields.
+    private func setAndApprove(_ field: ActionField, _ value: ActionValue) {
+        var new = reference
+        new.values[field.key] = value
+        if let key = new.approvalKey { model.services.scriptApprovals.approve(key) }
+        onChange(new)
+    }
 
     private func set(_ field: ActionField, _ value: ActionValue) {
         var new = reference
@@ -175,9 +182,9 @@ struct ActionNotice: View {
                 }
             case .unavailable(let why): notice("nosign", why) { EmptyView() }
             }
-            if descriptor.id == .shell, let command = reference.text("command"), !model.services.scriptApprovals.isApproved(command) {
-                notice("exclamationmark.triangle", "This command came with an imported setup. Read it before you allow it.") {
-                    Button("Allow") { model.services.scriptApprovals.approve(command) }.controlSize(.small)
+            if let key = reference.approvalKey, !model.services.scriptApprovals.isApproved(key) {
+                notice("exclamationmark.triangle", "This came with an imported setup. Read it before you allow it.") {
+                    Button("Allow") { model.services.scriptApprovals.approve(key) }.controlSize(.small)
                 }
             } else if let caution = descriptor.caution {
                 Text(caution).font(.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

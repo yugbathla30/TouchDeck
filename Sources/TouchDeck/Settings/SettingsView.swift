@@ -5,6 +5,7 @@ import TouchDeckSystem
 struct SettingsView: View {
     @Bindable var model: AppModel
     var actions: SetupFileActions
+    private var preferences: Bindable<Preferences> { Bindable(model.preferences) }
 
     var body: some View {
         Page("Settings") {
@@ -43,15 +44,15 @@ struct SettingsView: View {
             }
             Hairline()
             Row("Show in the menu bar", detail: model.preferences.showsMenuBarIcon ? nil : "Open TouchDeck from the Applications folder to get this window back.") {
-                Toggle("Show in the menu bar", isOn: $model.preferences.showsMenuBarIcon).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                Toggle("Show in the menu bar", isOn: preferences.showsMenuBarIcon).labelsHidden().toggleStyle(.switch).controlSize(.small)
             }
             Hairline()
             Row("Open this window when TouchDeck starts") {
-                Toggle("Open this window when TouchDeck starts", isOn: $model.preferences.opensWindowAtLaunch).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                Toggle("Open this window when TouchDeck starts", isOn: preferences.opensWindowAtLaunch).labelsHidden().toggleStyle(.switch).controlSize(.small)
             }
             Hairline()
             Row("Appearance") {
-                Picker("Appearance", selection: $model.preferences.appearance) { ForEach(AppearanceChoice.allCases) { Text($0.title).tag($0) } }.labelsHidden().fixedSize()
+                Picker("Appearance", selection: preferences.appearance) { ForEach(AppearanceChoice.allCases) { Text($0.title).tag($0) } }.labelsHidden().fixedSize()
             }
             Hairline()
         }
@@ -130,12 +131,12 @@ struct SettingsView: View {
         section("Feedback") {
             Hairline()
             Row("Show what a gesture did", detail: "Problems are always shown.") {
-                Toggle("Show what a gesture did", isOn: $model.preferences.showsHUD).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                Toggle("Show what a gesture did", isOn: preferences.showsHUD).labelsHidden().toggleStyle(.switch).controlSize(.small)
             }
             Hairline()
             Row("Position on the display") {
                 HStack(spacing: Space.s) {
-                    Picker("Position on the display", selection: $model.preferences.hudPosition) { ForEach(HUDPosition.allCases) { Text($0.title).tag($0) } }.labelsHidden().fixedSize()
+                    Picker("Position on the display", selection: preferences.hudPosition) { ForEach(HUDPosition.allCases) { Text($0.title).tag($0) } }.labelsHidden().fixedSize()
                     Button("Show") { model.hud.show(.level(symbol: "speaker.wave.2.fill", title: "Volume", value: 0.6)) }
                 }
             }

@@ -1,5 +1,32 @@
 import Foundation
 
+/// What a profile changes about a zone used everywhere. A nil part still follows the
+/// shared zone, so moving an edge moves it in every app.
+public struct ZoneChange: Codable, Hashable, Sendable, Identifiable {
+    public var id: ZoneID
+    public var name: String?
+    public var frame: SurfaceRect?
+    public var isEnabled: Bool?
+    public var bindings: [GestureBinding]?
+    public var response: SlideResponse?
+
+    public init(from shared: Zone, to zone: Zone) {
+        id = shared.id
+        name = zone.name == shared.name ? nil : zone.name
+        frame = zone.frame == shared.frame ? nil : zone.frame
+        isEnabled = zone.isEnabled == shared.isEnabled ? nil : zone.isEnabled
+        bindings = zone.bindings == shared.bindings ? nil : zone.bindings
+        response = zone.response == shared.response ? nil : zone.response
+    }
+
+    public var isEmpty: Bool { name == nil && frame == nil && isEnabled == nil && bindings == nil && response == nil }
+
+    public func applied(to shared: Zone) -> Zone {
+        Zone(id: shared.id, name: name ?? shared.name, frame: frame ?? shared.frame, isEnabled: isEnabled ?? shared.isEnabled,
+             bindings: bindings ?? shared.bindings, response: response ?? shared.response)
+    }
+}
+
 /// Zones for one app, or a few apps that work alike.
 public struct Profile: Codable, Hashable, Sendable, Identifiable {
     public var id: String
@@ -8,20 +35,19 @@ public struct Profile: Codable, Hashable, Sendable, Identifiable {
     public var isEnabled: Bool
     /// Start from the zones used everywhere.
     public var inherits: Bool
-    /// A zone with the same id as one used everywhere replaces it here. Any other is extra.
+    public var changes: [ZoneChange]
+    /// Zones that exist only here.
     public var zones: [Zone]
-    /// Zones used everywhere that are switched off here.
-    public var hidden: Set<ZoneID>
 
     public init(id: String = UUID().uuidString, name: String, bundleIDs: [String], isEnabled: Bool = true,
-                inherits: Bool = true, zones: [Zone] = [], hidden: Set<ZoneID> = []) {
+                inherits: Bool = true, changes: [ZoneChange] = [], zones: [Zone] = []) {
         self.id = id
         self.name = name
         self.bundleIDs = bundleIDs
         self.isEnabled = isEnabled
         self.inherits = inherits
+        self.changes = changes
         self.zones = zones
-        self.hidden = hidden
     }
 }
 
@@ -30,12 +56,10 @@ public struct ResolvedZone: Hashable, Sendable, Identifiable {
     public enum Origin: String, Hashable, Sendable {
         /// The same as everywhere.
         case everywhere
-        /// Changed for this app.
+        /// Shared, with something changed for this app.
         case changed
         /// Exists only in this app.
         case added
-        /// Used everywhere, switched off here.
-        case hidden
     }
     public var zone: Zone
     public var origin: Origin
@@ -74,66 +98,74 @@ public struct Configuration: Codable, Hashable, Sendable {
 
     public func profile(id: String?) -> Profile? { id.flatMap { id in profiles.first { $0.id == id } } }
 
-    /// Every zone a profile shows in the editor, hidden ones included. Extra zones come first.
+    /// Every zone a profile shows in the editor, those switched off included. Zones that
+    /// exist only there come first.
     public func zones(in profile: Profile?) -> [ResolvedZone] {
         guard let profile else { return everywhere.map { ResolvedZone(zone: $0, origin: .everywhere) } }
-        let shared = Set(everywhere.map(\.id))
-        let own = Dictionary(profile.zones.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var result = profile.zones.filter { !profile.inherits || !shared.contains($0.id) }.map { ResolvedZone(zone: $0, origin: .added) }
-        guard profile.inherits else { return result }
-        for zone in everywhere {
-            if profile.hidden.contains(zone.id) {
-                result.append(ResolvedZone(zone: own[zone.id] ?? zone, origin: .hidden))
-            } else if let replacement = own[zone.id] {
-                result.append(ResolvedZone(zone: replacement, origin: .changed))
-            } else {
-                result.append(ResolvedZone(zone: zone, origin: .everywhere))
-            }
+        let own = profile.zones.map { ResolvedZone(zone: $0, origin: .added) }
+        guard profile.inherits else { return own }
+        let changes = Dictionary(profile.changes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return own + everywhere.map { zone in
+            changes[zone.id].map { ResolvedZone(zone: $0.applied(to: zone), origin: .changed) } ?? ResolvedZone(zone: zone, origin: .everywhere)
         }
-        return result
     }
 
     /// The zones the engine listens to while an app is in front.
-    public func activeZones(for bundleID: String?) -> [Zone] {
-        zones(in: profile(for: bundleID)).filter { $0.origin != .hidden && $0.zone.isEnabled && !$0.zone.bindings.isEmpty }.map(\.zone)
+    public func activeZones(for bundleID: String?) -> [Zone] { activeZones(in: profile(for: bundleID)) }
+
+    public func activeZones(in profile: Profile?) -> [Zone] {
+        zones(in: profile).map(\.zone).filter { $0.isEnabled && !$0.bindings.isEmpty }
     }
 
     // MARK: Editing
 
-    /// Saves a zone where it belongs: into the profile being edited, or everywhere.
+    /// Saves a zone where it belongs: into the profile being edited, or everywhere. A
+    /// profile keeps only the parts that differ.
     public mutating func update(_ zone: Zone, in profileID: String?) {
         var zone = zone
         zone.frame = zone.frame.clamped()
         zone.response = zone.response.normalized()
-        if let i = profiles.firstIndex(where: { $0.id == profileID }) {
-            if let j = profiles[i].zones.firstIndex(where: { $0.id == zone.id }) { profiles[i].zones[j] = zone } else { profiles[i].zones.append(zone) }
-        } else if let j = everywhere.firstIndex(where: { $0.id == zone.id }) {
-            everywhere[j] = zone
+        guard let i = profiles.firstIndex(where: { $0.id == profileID }) else {
+            if let j = everywhere.firstIndex(where: { $0.id == zone.id }) { everywhere[j] = zone } else { everywhere.append(zone) }
+            return
+        }
+        if profiles[i].inherits, let shared = everywhere.first(where: { $0.id == zone.id }) {
+            let change = ZoneChange(from: shared, to: zone)
+            profiles[i].changes.removeAll { $0.id == zone.id }
+            if !change.isEmpty { profiles[i].changes.append(change) }
+        } else if let j = profiles[i].zones.firstIndex(where: { $0.id == zone.id }) {
+            profiles[i].zones[j] = zone
         } else {
-            everywhere.append(zone)
+            profiles[i].zones.append(zone)
         }
     }
 
-    /// Everywhere: deletes the zone. In a profile: deletes an extra zone, or hides a shared one.
+    /// Deletes a zone. In a profile a shared zone is only switched off.
     public mutating func remove(_ zoneID: ZoneID, in profileID: String?) {
-        if let i = profiles.firstIndex(where: { $0.id == profileID }) {
-            profiles[i].zones.removeAll { $0.id == zoneID }
-            if profiles[i].inherits, everywhere.contains(where: { $0.id == zoneID }) { profiles[i].hidden.insert(zoneID) }
-        } else {
+        guard let i = profiles.firstIndex(where: { $0.id == profileID }) else {
             everywhere.removeAll { $0.id == zoneID }
-            for i in profiles.indices { profiles[i].hidden.remove(zoneID) }
+            for i in profiles.indices { profiles[i].changes.removeAll { $0.id == zoneID } }
+            return
+        }
+        profiles[i].zones.removeAll { $0.id == zoneID }
+        if profiles[i].inherits, var zone = zones(in: profiles[i]).first(where: { $0.id == zoneID })?.zone {
+            zone.isEnabled = false
+            update(zone, in: profileID)
         }
     }
 
-    /// Drops a profile's own version of a shared zone.
+    /// Makes a shared zone follow Everywhere again.
     public mutating func reset(_ zoneID: ZoneID, in profileID: String) {
         guard let i = profiles.firstIndex(where: { $0.id == profileID }) else { return }
-        profiles[i].zones.removeAll { $0.id == zoneID }
-        profiles[i].hidden.remove(zoneID)
+        profiles[i].changes.removeAll { $0.id == zoneID }
     }
 
     /// Repairs values a hand-edited or damaged file may hold.
     public func normalized() -> Configuration {
+        func clean(_ bindings: [GestureBinding]) -> [GestureBinding] {
+            var seen = Set<String>()
+            return bindings.filter { (1...3).contains($0.fingers) && seen.insert($0.id).inserted }
+        }
         func clean(_ zones: [Zone]) -> [Zone] {
             var seen = Set<ZoneID>()
             return zones.compactMap { zone in
@@ -141,30 +173,57 @@ public struct Configuration: Codable, Hashable, Sendable {
                 var z = zone
                 z.frame = z.frame.clamped()
                 z.response = z.response.normalized()
-                var triggers = Set<String>()
-                z.bindings = z.bindings.filter { (1...3).contains($0.fingers) && triggers.insert($0.id).inserted }
+                z.bindings = clean(z.bindings)
                 return z
             }
         }
         var c = self
         c.version = Self.currentVersion
         c.everywhere = clean(everywhere)
+        let shared = Set(c.everywhere.map(\.id))
         var ids = Set<String>()
         c.profiles = profiles.compactMap { profile in
             guard !profile.id.isEmpty, ids.insert(profile.id).inserted else { return nil }
             var p = profile
             p.zones = clean(profile.zones)
+            var changed = Set<ZoneID>()
+            p.changes = profile.changes.compactMap { change in
+                guard shared.contains(change.id), !change.isEmpty, changed.insert(change.id).inserted else { return nil }
+                var fixed = change
+                fixed.frame = change.frame?.clamped()
+                fixed.response = change.response?.normalized()
+                fixed.bindings = change.bindings.map(clean)
+                return fixed
+            }
             return p
         }
         return c
     }
 
-    /// Every shell command in the setup, for the import warning.
-    public var shellCommands: [String] {
-        allActions.filter { $0.id == .shell }.compactMap { $0.text("command") }
+    public var allBindings: [GestureBinding] {
+        everywhere.flatMap(\.bindings) + profiles.flatMap { $0.zones.flatMap(\.bindings) + $0.changes.flatMap { $0.bindings ?? [] } }
+    }
+}
+
+public extension ActionReference {
+    /// What must be approved before this action runs, or nil when it can only do what
+    /// its name says. An imported setup never brings approvals with it.
+    var approvalKey: String? {
+        switch id {
+        case .shell: text("command").map { "command:\($0)" }
+        case .runShortcut: text("name").map { "shortcut:\($0)" }
+        case .openURL: text("url").map { "link:\($0)" }
+        default: nil
+        }
     }
 
-    public var allActions: [ActionReference] {
-        (everywhere + profiles.flatMap(\.zones)).flatMap(\.bindings).map(\.action)
+    /// The part a person should read before approving.
+    var approvalText: String? {
+        switch id {
+        case .shell: text("command")
+        case .runShortcut: text("name").map { "The shortcut “\($0)”" }
+        case .openURL: text("url")
+        default: nil
+        }
     }
 }

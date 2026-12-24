@@ -43,7 +43,7 @@ struct ZoneList: View {
             }
             Spacer(minLength: 0)
         }
-        .opacity(item.zone.isEnabled && item.origin != .hidden ? 1 : 0.55)
+        .opacity(item.zone.isEnabled ? 1 : 0.55)
     }
 
     private func caption(_ item: ResolvedZone, _ action: ActionDescriptor?) -> String {
@@ -51,29 +51,22 @@ struct ZoneList: View {
         guard profile != nil else { return what }
         switch item.origin {
         case .everywhere: return what
-        case .changed: return "\(what), changed here"
+        case .changed: return item.zone.isEnabled ? "\(what), changed here" : "Off here"
         case .added: return "\(what), only here"
-        case .hidden: return "Off here"
         }
     }
 
     private func enabled(_ item: ResolvedZone) -> Binding<Bool> {
-        Binding(get: { item.zone.isEnabled && item.origin != .hidden }, set: { model.setZone(item, enabled: $0) })
+        Binding(get: { item.zone.isEnabled }, set: { model.setZone(item, enabled: $0) })
     }
 }
 
 extension AppModel {
-    /// In a profile, switching off a shared zone hides it there and leaves it alone everywhere else.
+    /// In a profile this changes the zone for that profile's apps only.
     func setZone(_ item: ResolvedZone, enabled: Bool) {
-        edit(enabled ? "Turn On \(item.zone.name)" : "Turn Off \(item.zone.name)") { setup in
-            if let id = editedProfileID, let i = setup.profiles.firstIndex(where: { $0.id == id }), item.origin != .added {
-                if enabled { setup.profiles[i].hidden.remove(item.id) } else { setup.profiles[i].hidden.insert(item.id) }
-                guard enabled, !item.zone.isEnabled else { return }
-            }
-            var zone = item.zone
-            zone.isEnabled = enabled
-            setup.update(zone, in: editedProfileID)
-        }
+        var zone = item.zone
+        zone.isEnabled = enabled
+        update(zone, named: enabled ? "Turn On \(zone.name)" : "Turn Off \(zone.name)")
     }
 }
 
@@ -107,6 +100,13 @@ struct ZoneInspector: View {
         .onDeleteCommand(perform: remove)
     }
 
+    /// A plain slide or tap in the middle of the trackpad looks exactly like pointing.
+    private var isEasilyMistaken: Bool {
+        let f = zone.frame
+        guard f.x > 0.02, f.y > 0.02, f.maxX < 0.98, f.maxY < 0.98 else { return false }
+        return zone.bindings.contains { $0.modifiers.isEmpty && $0.fingers == 1 && !$0.trigger.startsWithHold && $0.trigger != .doubleTap && $0.trigger != .hold }
+    }
+
     // MARK: Header
 
     private var header: some View {
@@ -118,7 +118,7 @@ struct ZoneInspector: View {
             CommitField(text: zone.name, prompt: "Name") { name in change("Rename Zone") { $0.name = name } }
                 .font(.system(size: 14, weight: .semibold))
                 .textFieldStyle(.plain)
-            Toggle("On", isOn: Binding(get: { zone.isEnabled && item.origin != .hidden }, set: { model.setZone(item, enabled: $0) }))
+            Toggle("On", isOn: Binding(get: { zone.isEnabled }, set: { model.setZone(item, enabled: $0) }))
                 .labelsHidden().toggleStyle(.switch).controlSize(.small)
         }
     }
@@ -127,9 +127,9 @@ struct ZoneInspector: View {
         switch item.origin {
         case .everywhere:
             Text("Same as Everywhere. A change here applies only in \(profile?.name ?? "this profile").").font(.detail).foregroundStyle(.secondary)
-        case .changed, .hidden:
+        case .changed:
             HStack {
-                Text(item.origin == .hidden ? "Off in this profile." : "Changed for \(profile?.name ?? "this profile").").font(.detail).foregroundStyle(.secondary)
+                Text(zone.isEnabled ? "Changed for \(profile?.name ?? "this profile")." : "Off in this profile.").font(.detail).foregroundStyle(.secondary)
                 Spacer()
                 Button("Use Everywhere’s") { if let id = profile?.id { model.edit("Reset Zone") { $0.reset(zone.id, in: id) } } }.controlSize(.small)
             }
@@ -155,6 +155,10 @@ struct ZoneInspector: View {
             }
             if zone.bindings.isEmpty {
                 Text("This zone does nothing yet. Add a gesture to choose what it does.").font(.detail).foregroundStyle(.secondary)
+            }
+            if isEasilyMistaken {
+                Text("This zone is away from the edges, where you also move the pointer. Rest first, hold a key or use a double tap to avoid surprises.")
+                    .font(.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 0) {
                 ForEach(zone.bindings) { binding in
@@ -303,7 +307,7 @@ private struct BindingRow: View {
     private var editor: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             line("Gesture") {
-                Picker("Gesture", selection: Binding(get: { binding.trigger }, set: setTrigger)) {
+                Picker("Gesture", selection: Binding(get: { binding.trigger }, set: { setTrigger($0) })) {
                     ForEach(GestureTrigger.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }

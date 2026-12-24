@@ -1,0 +1,28 @@
+import SwiftUI
+
+struct MainView: View {
+    @Bindable var model: AppModel
+    var actions: SetupFileActions
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: Binding(get: { model.destination }, set: { if let d = $0 { model.destination = d } })) {
+                ForEach(Destination.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 196, max: 240)
+        } detail: {
+            Group {
+                switch model.destination {
+                case .overview: OverviewView(model: model)
+                case .studio: StudioView(model: model)
+                case .actions: ActionsView(model: model)
+                case .profiles: ProfilesView(model: model)
+                case .settings: SettingsView(model: model, actions: actions)
+                }
+            }
+            .frame(minWidth: 720, minHeight: 520)
+        }
+        .frame(minWidth: 940, minHeight: 600)
+    }
+}

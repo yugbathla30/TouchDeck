@@ -8,7 +8,7 @@ struct OverviewView: View {
 
     private var profile: Profile? { model.activeProfile }
     private var zones: [ResolvedZone] {
-        model.configuration.zones(in: profile).filter { $0.origin != .hidden && $0.zone.isEnabled && !$0.zone.bindings.isEmpty }
+        model.configuration.zones(in: profile).filter { $0.zone.isEnabled && !$0.zone.bindings.isEmpty }
     }
 
     var body: some View {

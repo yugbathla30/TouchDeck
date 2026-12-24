@@ -68,7 +68,7 @@ import TouchDeckSystem
         menu.addItem(.separator())
 
         let zones = model.configuration.zones(in: profile)
-        for item in zones where item.origin != .hidden {
+        for item in zones {
             guard let binding = item.zone.bindings.first, let descriptor = model.registry.descriptor(binding.action.id) else { continue }
             let entry = action("\(item.zone.name): \(descriptor.name)") { [weak self] in
                 guard let self else { return }
@@ -103,7 +103,7 @@ import TouchDeckSystem
     }
 
     private func action(_ title: String, _ run: @escaping @MainActor () -> Void) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: #selector(perform(_:)), keyEquivalent: "")
+        let item = NSMenuItem(title: title, action: #selector(runHandler(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = Handler(run)
         return item
@@ -114,5 +114,5 @@ import TouchDeckSystem
         init(_ run: @escaping @MainActor () -> Void) { self.run = run }
     }
 
-    @objc private func perform(_ sender: NSMenuItem) { (sender.representedObject as? Handler)?.run() }
+    @objc private func runHandler(_ sender: NSMenuItem) { (sender.representedObject as? Handler)?.run() }
 }

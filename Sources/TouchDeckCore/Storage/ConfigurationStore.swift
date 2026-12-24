@@ -74,16 +74,18 @@ public struct ConfigurationStore: Sendable {
 /// What an imported file would bring in, shown before anything changes.
 public struct ImportPreview: Hashable, Sendable {
     public var configuration: Configuration
-    /// Commands the file would let gestures run. Each must be approved before it can.
-    public var shellCommands: [String]
+    /// Commands, shortcuts and links the file would let gestures run. Each stays blocked
+    /// until the person approves it.
+    public var needsApproval: [ActionReference]
     /// Actions this version does not have.
     public var unknownActions: [ActionID]
 
     public init(data: Data) throws {
         configuration = try ConfigurationStore.decode(data)
-        shellCommands = configuration.shellCommands
-        var seen = Set<ActionID>()
-        unknownActions = configuration.allActions.map(\.id).filter { ActionCatalog.descriptor($0) == nil && seen.insert($0).inserted }
+        let actions = configuration.allBindings.map(\.action)
+        var keys = Set<String>(), ids = Set<ActionID>()
+        needsApproval = actions.filter { $0.approvalKey.map { keys.insert($0).inserted } ?? false }
+        unknownActions = actions.map(\.id).filter { ActionCatalog.descriptor($0) == nil && ids.insert($0).inserted }
     }
 
     public var zoneCount: Int { configuration.everywhere.count }

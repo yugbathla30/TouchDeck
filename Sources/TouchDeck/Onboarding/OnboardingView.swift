@@ -7,7 +7,7 @@ import TouchDeckSystem
 struct OnboardingView: View {
     @Bindable var model: AppModel
     var finish: () -> Void
-    @State private var step = 0
+    @State var step = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -137,10 +137,10 @@ private struct TryItStep: View {
                 Text("Try your edges").font(.system(size: 22, weight: .semibold))
                 Text(hint).font(.label).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460, minHeight: 34, alignment: .top)
             }
-            TrackpadView(surface: model.surface, zones: model.configuration.zones(in: nil).filter { $0.zone.isEnabled }.reversed(), contacts: model.live.contacts) { item in
+            TrackpadView(surface: model.surface, zones: model.configuration.zones(in: nil).filter { $0.zone.isEnabled }.reversed(), contacts: model.live.contacts, appearance: { item in
                 if case .active(let id, _) = model.live.verdict { return ZoneAppearance(isActive: id == item.id) }
                 return ZoneAppearance()
-            }
+            })
             .frame(width: 360, height: 262)
             VStack(alignment: .leading, spacing: Space.s) {
                 ForEach(tasks) { task in

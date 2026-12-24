@@ -116,7 +116,7 @@ private struct ProfileLine: View {
 
     private var caption: String {
         if model.activeProfile?.id == profile.id { return "In use now" }
-        let changes = profile.zones.count + profile.hidden.count
+        let changes = profile.zones.count + profile.changes.count
         return changes == 0 ? "Same as Everywhere" : changes == 1 ? "1 zone changed" : "\(changes) zones changed"
     }
 }
@@ -181,7 +181,7 @@ private struct ProfileDetail: View {
                             let action = item.zone.bindings.first.flatMap { model.registry.descriptor($0.action.id) }
                             SymbolTile(symbol: action?.symbol ?? "plus", size: 24)
                             Text(item.zone.name).font(.label)
-                            Text(item.origin == .hidden ? "Off here" : action?.name ?? "No gesture yet").font(.detail).foregroundStyle(.secondary)
+                            Text(item.zone.isEnabled ? action?.name ?? "No gesture yet" : "Off here").font(.detail).foregroundStyle(.secondary)
                             Spacer()
                             if item.origin != .added {
                                 Button("Use Everywhere’s") { model.edit("Reset Zone") { $0.reset(item.id, in: profile.id) } }.controlSize(.small)

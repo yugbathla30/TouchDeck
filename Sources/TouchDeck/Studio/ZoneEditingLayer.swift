@@ -33,7 +33,7 @@ struct ZoneEditingLayer: View {
                 .onContinuousHover { phase in
                     if case .active(let p) = phase { cursor(at: p).set() } else { NSCursor.arrow.set() }
                 }
-            if let item = selected, item.origin != .hidden { handles(item.zone.frame) }
+            if let item = selected { handles(item.zone.frame) }
             if let drawn {
                 let r = rect(drawn)
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -103,7 +103,7 @@ struct ZoneEditingLayer: View {
     }
 
     private func cursor(at location: CGPoint) -> NSCursor {
-        if let selected, selected.origin != .hidden {
+        if let selected {
             let e = edges(at: location, of: selected.zone.frame)
             if e == .left || e == .right { return .resizeLeftRight }
             if e == .top || e == .bottom { return .resizeUpDown }
@@ -133,12 +133,12 @@ struct ZoneEditingLayer: View {
     }
 
     private func begin(at location: CGPoint) -> Drag {
-        if let selected, selected.origin != .hidden {
+        if let selected {
             let e = edges(at: location, of: selected.zone.frame)
             if !e.isEmpty { return .resize(selected, e) }
             if selected.zone.frame.contains(point(location)) { return .move(selected) }
         }
-        if let item = hit(location), item.origin != .hidden {
+        if let item = hit(location) {
             model.selectedZoneID = item.id
             return .move(item)
         }

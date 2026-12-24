@@ -80,7 +80,10 @@ public struct ProfileTemplate: Hashable, Sendable, Identifiable {
     /// A profile for the given apps from this template.
     public func profile(for installed: [String]? = nil) -> Profile {
         let ids = installed.map { list in bundleIDs.filter { id in list.contains { $0.caseInsensitiveCompare(id) == .orderedSame } } } ?? bundleIDs
-        return Profile(id: "template.\(id)", name: name, bundleIDs: ids.isEmpty ? bundleIDs : ids, zones: zones)
+        let shared = Dictionary(uniqueKeysWithValues: Defaults.configuration.everywhere.map { ($0.id, $0) })
+        return Profile(id: "template.\(id)", name: name, bundleIDs: ids.isEmpty ? bundleIDs : ids,
+                       changes: zones.compactMap { zone in shared[zone.id].map { ZoneChange(from: $0, to: zone) } },
+                       zones: zones.filter { shared[$0.id] == nil })
     }
 
     public static let all: [ProfileTemplate] = [browser, editor, terminal, design, video]

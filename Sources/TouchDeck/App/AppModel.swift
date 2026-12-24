@@ -89,8 +89,8 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         do { try services.register(into: registry) } catch { assertionFailure("Action registration failed: \(error)") }
         runner.confirm = { [weak self] descriptor, action in await self?.askToRun(descriptor, action) ?? false }
         runner.needsApproval = { [weak services] action in
-            guard action.id == .shell, let command = action.text("command") else { return false }
-            return services?.scriptApprovals.isApproved(command) != true
+            guard let key = action.approvalKey else { return false }
+            return services?.scriptApprovals.isApproved(key) != true
         }
         runner.onMissingPermission = { [weak self] permission, descriptor in
             self?.missingPermission = (permission, descriptor)
@@ -123,9 +123,9 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
     /// The zones for the app in front, or for the profile open in the Studio while testing it.
     private func applyZones() {
         let zones = previewsEditedProfile
-            ? configuration.zones(in: configuration.profile(id: editedProfileID)).filter { $0.origin != .hidden && $0.zone.isEnabled }.map(\.zone)
+            ? configuration.activeZones(in: configuration.profile(id: editedProfileID))
             : configuration.activeZones(for: services.frontmost.bundleID)
-        runtime.configure(settings: configuration.gestures, zones: zones.filter { !$0.bindings.isEmpty })
+        runtime.configure(settings: configuration.gestures, zones: zones)
         runtime.guardsClicks = services.permissions.status(for: .accessibility) == .granted
     }
 
@@ -221,8 +221,8 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
     /// Permissions that zones switched on right now would use, without duplicates.
     var neededPermissions: [Permission] {
         var seen = Set<String>(), result: [Permission] = []
-        let zones = configuration.everywhere + configuration.profiles.filter(\.isEnabled).flatMap(\.zones)
-        for zone in zones where zone.isEnabled {
+        let zones = configuration.activeZones(in: nil) + configuration.profiles.filter(\.isEnabled).flatMap { configuration.activeZones(in: $0) }
+        for zone in zones {
             for binding in zone.bindings {
                 for permission in ActionCatalog.descriptor(binding.action.id)?.permissions ?? [] where seen.insert(permission.key).inserted {
                     result.append(permission)
