@@ -65,7 +65,8 @@ public final class ClickGuard: @unchecked Sendable {
             let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else { return false }
 
         let watchdog = DispatchSource.makeTimerSource(queue: queue)
-        watchdog.schedule(deadline: .now() + 3, repeating: 3, leeway: .seconds(1))
+        // macOS announces changes of access; this is only for an announcement that never came.
+        watchdog.schedule(deadline: .now() + 60, repeating: 60, leeway: .seconds(10))
         watchdog.setEventHandler { [weak self] in self?.leaveWithoutAccess() }
         watchdog.activate()
         state.withLockUnchecked {

@@ -34,7 +34,10 @@ import TouchDeckSystem
     // MARK: Self-test
 
     private func selfTest() async throws {
-        let results = await SelfTest().run(services: SystemServices())
+        // Its own preferences, so that nothing it learns about players or approvals is kept.
+        let suite = "touchdeck.selftest.\(UUID().uuidString)"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let results = await SelfTest().run(services: SystemServices(defaults: UserDefaults(suiteName: suite) ?? .standard))
         var lines = ["# TouchDeck self-test", "", "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)", ""]
         for result in results {
             let line = "- \(result.outcome.rawValue.uppercased()) \(result.title): \(result.detail)"

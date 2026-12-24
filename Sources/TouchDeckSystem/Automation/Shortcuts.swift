@@ -14,14 +14,17 @@ public enum Shortcuts {
     }
 
     /// Starts a shortcut. Waits only long enough to notice that it does not exist, because
-    /// some shortcuts take minutes or ask questions.
-    static func run(_ name: String?) async throws -> Feedback {
+    /// some shortcuts take minutes or ask questions. A failure after that is still reported.
+    static func run(_ name: String?, present: @escaping @MainActor @Sendable (Feedback) -> Void) async throws -> Feedback {
         guard let name else { throw ActionProblem("Choose a shortcut for this gesture first.") }
         guard let started = try? Tool(tool, ["run", name]) else { throw ActionProblem("The Shortcuts tool did not start.") }
         started.end(after: 15 * 60)
-        if let result = await started.finished(within: 1.5), result.status != 0 {
-            throw ActionProblem(await list().contains(name) ? "“\(name)” stopped with an error." : "There is no shortcut named “\(name)”.")
+        let failed = "“\(name)” stopped with an error."
+        guard let result = await started.finished(within: 1.5) else {
+            Task { if await started.finished().status != 0 { await present(.problem(failed)) } }
+            return .message(symbol: "square.stack.3d.up", text: name)
         }
+        guard result.status == 0 else { throw ActionProblem(await list().contains(name) ? failed : "There is no shortcut named “\(name)”.") }
         return .message(symbol: "square.stack.3d.up", text: name)
     }
 }

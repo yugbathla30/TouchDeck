@@ -77,7 +77,7 @@ struct ActionFieldsForm: View {
     var model: AppModel
     var descriptor: ActionDescriptor
     var reference: ActionReference
-    var onChange: (ActionReference) -> Void
+    var onChange: (_ edit: (inout ActionReference) -> Void) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -111,10 +111,10 @@ struct ActionFieldsForm: View {
         case .text(let placeholder):
             CommitField(text: reference.text(field.key) ?? "", prompt: placeholder) { set(field, .text($0)) }.textFieldStyle(.roundedBorder).controlSize(.small)
         case .url:
-            CommitField(text: reference.text(field.key) ?? "", prompt: "https://example.com") { setAndApprove(field, .text($0)) }.textFieldStyle(.roundedBorder).controlSize(.small)
+            CommitField(text: reference.text(field.key) ?? "", prompt: "https://example.com") { set(field, .text($0)) }.textFieldStyle(.roundedBorder).controlSize(.small)
         case .multilineText(let placeholder):
             CommitField(text: reference.text(field.key) ?? "", prompt: placeholder, isMultiline: true) { text in
-                setAndApprove(field, .text(text))
+                set(field, .text(text))
             }
             .font(descriptor.id == .shell ? .system(size: 12, design: .monospaced) : .detail)
             .textFieldStyle(.roundedBorder)
@@ -135,34 +135,34 @@ struct ActionFieldsForm: View {
             }
             .labelsHidden().controlSize(.small).fixedSize()
         case .keys:
-            KeyRecorder(combo: reference.keys(field.key)) { combo in
-                var new = reference
-                new.values[field.key] = combo.map(ActionValue.keys) ?? .text("")
-                onChange(new)
-            }
+            KeyRecorder(combo: reference.keys(field.key)) { set(field, $0.map(ActionValue.keys) ?? .text("")) }
             .frame(width: 124, height: 22)
         case .application:
             AppPicker(apps: model.services.installedApps, bundleID: reference.text(field.key) ?? "") { set(field, .text($0)) }
         case .shortcut:
-            ShortcutPicker(name: reference.text(field.key) ?? "") { setAndApprove(field, .text($0)) }
+            ShortcutPicker(name: reference.text(field.key) ?? "") { set(field, .text($0)) }
         }
     }
 
     private func number(_ value: ActionValue) -> Double { if case .number(let n) = value { n } else { 0 } }
 
-    /// Entering a command, link or shortcut here is the approval. Those from an imported
-    /// file never pass through these fields.
-    private func setAndApprove(_ field: ActionField, _ value: ActionValue) {
-        var new = reference
-        new.values[field.key] = value
-        if let key = new.approvalKey { model.services.scriptApprovals.approve(key) }
-        onChange(new)
+    /// Entering a command, link, shortcut or file here is the approval. Changing something
+    /// beside it, such as the folder, only carries an approval over: an imported command stays
+    /// blocked until it is read and allowed.
+    private func set(_ field: ActionField, _ value: ActionValue) {
+        let approvals = model.services.scriptApprovals
+        onChange { action in
+            let wasApproved = action.approvalKey.map(approvals.isApproved) ?? false
+            action.values[field.key] = value
+            if let key = action.approvalKey, wasApproved || isWhatRuns(field) { approvals.approve(key) }
+        }
     }
 
-    private func set(_ field: ActionField, _ value: ActionValue) {
-        var new = reference
-        new.values[field.key] = value
-        onChange(new)
+    private func isWhatRuns(_ field: ActionField) -> Bool {
+        switch (descriptor.id, field.key) {
+        case (.shell, "command"), (.runShortcut, "name"), (.openURL, "url"), (.openProject, "folder"): true
+        default: false
+        }
     }
 }
 

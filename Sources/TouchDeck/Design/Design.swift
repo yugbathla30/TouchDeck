@@ -224,7 +224,8 @@ struct ValueSlider: View {
                 Spacer()
                 Text(format(value)).font(.figure).foregroundStyle(.secondary)
             }
-            Slider(value: $value, in: range, step: step) { Text(title) }
+            // Rounded here, because a stepped slider draws a mark for every step.
+            Slider(value: Binding(get: { value }, set: { value = min(range.upperBound, max(range.lowerBound, ($0 / step).rounded() * step)) }), in: range) { Text(title) }
                 .labelsHidden()
                 .controlSize(.small)
         }

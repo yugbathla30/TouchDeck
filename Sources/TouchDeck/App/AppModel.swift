@@ -59,7 +59,11 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
     @ObservationIgnored private(set) var runner: ActionRunner!
     @ObservationIgnored private let store: ConfigurationStore
     @ObservationIgnored private var saveTask: Task<Void, Never>?
-    @ObservationIgnored private var liveUsers = 0
+    /// Views showing fingers live. While there are any, the engine uses their zones whatever app is in front.
+    enum Looker: Hashable { case studio, introduction }
+    @ObservationIgnored private var lookers: Set<Looker> = []
+    /// The text field being typed in. It saves itself when asked, so no other change can overtake it.
+    @ObservationIgnored var pendingText: (id: UUID, save: @MainActor () -> Void)?
 
     private(set) var configuration: Configuration
     private(set) var loadedFrom: ConfigurationStore.Source
@@ -70,7 +74,9 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
 
     var destination: Destination = .overview
     /// The profile open in the Studio. Nil means everywhere.
-    var editedProfileID: String?
+    var editedProfileID: String? {
+        didSet { if editedProfileID != oldValue, lookers.contains(.studio) { applyZones() } }
+    }
     var selectedZoneID: ZoneID?
     @ObservationIgnored weak var undoManager: UndoManager?
     /// Asks before a risky action. Set by the app delegate, which owns the windows.
@@ -94,7 +100,7 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
             self?.explain(permission, for: descriptor.name)
         }
         services.present = { [weak self] feedback in self?.show(feedback) }
-        services.onMissingPermission = { [weak self] permission in self?.explain(permission, for: "This") }
+        services.onMissingPermission = { [weak self] permission in self?.explain(permission, for: "This gesture") }
         runtime.onEvents = { [weak self] events in
             guard let self else { return }
             for event in events { runner.handle(event) }
@@ -111,6 +117,10 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         if case .automation(let id) = permission, services.permissions.status(for: permission) == .notAsked {
             hud.show(.message(symbol: "hand.raised", text: "macOS is asking about \(services.installedApps.name(for: id) ?? "this app")"))
             services.permissions.request(permission)
+            return
+        }
+        if case .automation(let id) = permission {
+            hud.show(.problem("TouchDeck is not allowed to control \(services.installedApps.name(for: id) ?? "this app"). Open TouchDeck to allow it."))
             return
         }
         let limited = permission == .accessibility && services.permissions.accessibilityIsLimited
@@ -131,17 +141,14 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         startEngineIfNeeded()
     }
 
-    /// The zones for the app in front, or for the profile open in the Studio while testing it.
+    /// The zones for the app in front, or for whichever view is trying some out.
     private func applyZones() {
-        let zones = previewsEditedProfile
-            ? configuration.activeZones(in: configuration.profile(id: editedProfileID))
+        let zones = lookers.contains(.introduction) ? configuration.activeZones(in: nil)
+            : lookers.contains(.studio) ? configuration.activeZones(in: configuration.profile(id: editedProfileID))
             : configuration.activeZones(for: services.frontmost.bundleID)
         runtime.configure(settings: configuration.gestures, zones: zones)
         runtime.guardsClicks = services.permissions.status(for: .accessibility) == .granted
     }
-
-    /// While true, the engine uses the profile being edited whatever app is in front.
-    var previewsEditedProfile = false { didSet { if previewsEditedProfile != oldValue { applyZones() } } }
 
     private func observeFrontApp() {
         withObservationTracking { _ = services.frontmost.bundleID } onChange: { [weak self] in
@@ -162,26 +169,22 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
     }
 
     /// Live fingers cost nothing unless a view is showing them.
-    func beginLive() {
-        liveUsers += 1
-        guard liveUsers == 1 else { return }
-        live.clear()
-        runtime.observe { [weak self] frame, verdict in self?.live.update(frame, verdict) }
+    func startLooking(_ who: Looker) {
+        guard lookers.insert(who).inserted else { return }
+        if lookers.count == 1 {
+            live.clear()
+            runtime.observe { [weak self] frame, verdict in self?.live.update(frame, verdict) }
+        }
+        applyZones()
     }
 
-    func endLive() {
-        liveUsers = max(0, liveUsers - 1)
-        guard liveUsers == 0 else { return }
-        runtime.observe(nil)
-        live.clear()
-    }
-
-    /// Ends every live view at once, for when a window closes under them.
-    func stopLooking() {
-        liveUsers = 0
-        runtime.observe(nil)
-        live.clear()
-        previewsEditedProfile = false
+    func stopLooking(_ who: Looker) {
+        guard lookers.remove(who) != nil else { return }
+        if lookers.isEmpty {
+            runtime.observe(nil)
+            live.clear()
+        }
+        applyZones()
     }
 
     /// The connected trackpad's size, or a typical one.
@@ -191,15 +194,25 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
 
     /// Every change to the setup goes through here: applied at once, saved shortly after, undoable.
     func edit(_ name: String, _ change: (inout Configuration) -> Void) {
+        savePendingText()
         var next = configuration
         change(&next)
         replace(with: next, named: name)
+    }
+
+    func savePendingText() {
+        let pending = pendingText
+        pendingText = nil
+        pending?.save()
     }
 
     func replace(with next: Configuration, named name: String) {
         guard next != configuration else { return }
         let previous = configuration
         configuration = next
+        // An undo or an import may have taken away what the Studio was showing.
+        if editedProfileID != nil, next.profile(id: editedProfileID) == nil { editedProfileID = nil }
+        if let zone = selectedZoneID, !next.zones(in: next.profile(id: editedProfileID)).contains(where: { $0.id == zone }) { selectedZoneID = nil }
         undoManager?.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated { model.replace(with: previous, named: name) }
         }
@@ -252,7 +265,13 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         return result
     }
 
-    var missingPermissions: [Permission] { neededPermissions.filter { services.permissions.status(for: $0) != .granted } }
+    /// What to ask for in the Overview. Players are listed once the person has refused one that a
+    /// media gesture would use; until then macOS asks by itself at the right moment.
+    var missingPermissions: [Permission] {
+        let usesMedia = configuration.allBindings.contains { ActionCatalog.descriptor($0.action.id)?.category == .media }
+        let refused = usesMedia ? services.media.knownApps.map { Permission.automation(bundleID: $0) }.filter { services.permissions.status(for: $0) == .denied } : []
+        return neededPermissions.filter { services.permissions.status(for: $0) != .granted } + refused
+    }
 }
 
 extension AppModel: FeedbackPresenting {

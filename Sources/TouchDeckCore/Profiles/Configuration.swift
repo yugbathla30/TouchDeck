@@ -105,7 +105,9 @@ public struct Configuration: Codable, Hashable, Sendable {
         let own = profile.zones.map { ResolvedZone(zone: $0, origin: .added) }
         guard profile.inherits else { return own }
         let changes = Dictionary(profile.changes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        return own + everywhere.map { zone in
+        // A profile that once stood alone may have its own version of a shared zone.
+        let replaced = Set(profile.zones.map(\.id))
+        return own + everywhere.filter { !replaced.contains($0.id) }.map { zone in
             changes[zone.id].map { ResolvedZone(zone: $0.applied(to: zone), origin: .changed) } ?? ResolvedZone(zone: zone, origin: .everywhere)
         }
     }
@@ -129,12 +131,12 @@ public struct Configuration: Codable, Hashable, Sendable {
             if let j = everywhere.firstIndex(where: { $0.id == zone.id }) { everywhere[j] = zone } else { everywhere.append(zone) }
             return
         }
-        if profiles[i].inherits, let shared = everywhere.first(where: { $0.id == zone.id }) {
+        if let j = profiles[i].zones.firstIndex(where: { $0.id == zone.id }) {
+            profiles[i].zones[j] = zone
+        } else if profiles[i].inherits, let shared = everywhere.first(where: { $0.id == zone.id }) {
             let change = ZoneChange(from: shared, to: zone)
             profiles[i].changes.removeAll { $0.id == zone.id }
             if !change.isEmpty { profiles[i].changes.append(change) }
-        } else if let j = profiles[i].zones.firstIndex(where: { $0.id == zone.id }) {
-            profiles[i].zones[j] = zone
         } else {
             profiles[i].zones.append(zone)
         }
@@ -147,11 +149,20 @@ public struct Configuration: Codable, Hashable, Sendable {
             for i in profiles.indices { profiles[i].changes.removeAll { $0.id == zoneID } }
             return
         }
+        let isOwn = profiles[i].zones.contains { $0.id == zoneID }
         profiles[i].zones.removeAll { $0.id == zoneID }
-        if profiles[i].inherits, var zone = zones(in: profiles[i]).first(where: { $0.id == zoneID })?.zone {
+        if !isOwn, profiles[i].inherits, var zone = zones(in: profiles[i]).first(where: { $0.id == zoneID })?.zone {
             zone.isEnabled = false
             update(zone, in: profileID)
         }
+    }
+
+    /// Gives an app to one profile and takes it from any other, because only one can apply.
+    public mutating func assign(_ bundleID: String, to profileID: String) {
+        for i in profiles.indices where profiles[i].id != profileID { profiles[i].bundleIDs.removeAll { $0.caseInsensitiveCompare(bundleID) == .orderedSame } }
+        guard let i = profiles.firstIndex(where: { $0.id == profileID }),
+              !profiles[i].bundleIDs.contains(where: { $0.caseInsensitiveCompare(bundleID) == .orderedSame }) else { return }
+        profiles[i].bundleIDs.append(bundleID)
     }
 
     /// Makes a shared zone follow Everywhere again.
@@ -164,7 +175,11 @@ public struct Configuration: Codable, Hashable, Sendable {
     public func normalized() -> Configuration {
         func clean(_ bindings: [GestureBinding]) -> [GestureBinding] {
             var seen = Set<String>()
-            return bindings.filter { (1...3).contains($0.fingers) && seen.insert($0.id).inserted }
+            return bindings.filter { (1...3).contains($0.fingers) && seen.insert($0.id).inserted }.map {
+                var binding = $0
+                binding.action = binding.action.normalized()
+                return binding
+            }
         }
         func clean(_ zones: [Zone]) -> [Zone] {
             var seen = Set<ZoneID>()
@@ -206,11 +221,25 @@ public struct Configuration: Codable, Hashable, Sendable {
 }
 
 public extension ActionReference {
+    /// Numbers forced into the range their setting allows.
+    func normalized() -> ActionReference {
+        guard let fields = ActionCatalog.descriptor(id)?.fields else { return self }
+        var new = self
+        for field in fields {
+            guard case .number(let range, _, _) = field.kind, case .number(let value)? = values[field.key] else { continue }
+            new.values[field.key] = value.isFinite ? .number(min(range.upperBound, max(range.lowerBound, value))) : field.defaultValue
+        }
+        return new
+    }
+
     /// What must be approved before this action runs, or nil when it can only do what
     /// its name says. An imported setup never brings approvals with it.
     var approvalKey: String? {
         switch id {
-        case .shell: text("command").map { "command:\($0)" }
+        // The folder counts: the same words can run a different file elsewhere.
+        case .shell: text("command").map { "command:\(text("folder") ?? "~/")\n\($0)" }
+        // An editor could be any app, and any app can be told to open any file.
+        case .openProject: text("folder").map { "open:\(text("app") ?? "")\n\($0)" }
         case .runShortcut: text("name").map { "shortcut:\($0)" }
         case .openURL: text("url").map { "link:\($0)" }
         default: nil
@@ -220,7 +249,8 @@ public extension ActionReference {
     /// The part a person should read before approving.
     var approvalText: String? {
         switch id {
-        case .shell: text("command")
+        case .shell: text("command").map { "\($0)\n\nIn the folder \(text("folder") ?? "~/")" }
+        case .openProject: text("folder").map { "\($0)\n\nWith the app \(text("app") ?? "")" }
         case .runShortcut: text("name").map { "The shortcut “\($0)”" }
         case .openURL: text("url")
         default: nil

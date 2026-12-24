@@ -129,7 +129,7 @@ public struct ProfileTemplate: Hashable, Sendable, Identifiable {
 
     public static let terminal = ProfileTemplate(
         id: "terminal", name: "Terminal", symbol: "apple.terminal",
-        detail: "Scrollback on the right, tabs and clearing along the top.",
+        detail: "Scrollback on the right, tabs along the top, and one place for a command you type often.",
         bundleIDs: ["com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable"],
         zones: [
             edge(Defaults.rightEdge, [.init(.slideVertical, action: Defaults.reference(.scroll))]),
@@ -137,6 +137,8 @@ public struct ProfileTemplate: Hashable, Sendable, Identifiable {
             Defaults.stripCell(2, "Next tab", [.init(.tap, action: Defaults.keys(30, "]", [.command, .shift]))]),
             Defaults.stripCell(3, "New tab", [.init(.tap, action: Defaults.keys(17, "T"))]),
             Defaults.stripCell(4, "Clear", [.init(.hold, action: Defaults.keys(40, "K"))]),
+            // Without a line break, so it waits for Return.
+            corner("terminal.command", "Git status", [.init(.doubleTap, action: Defaults.reference(.pasteText, ["text": .text("git status")]))]),
         ])
 
     public static let design = ProfileTemplate(
@@ -155,7 +157,7 @@ public struct ProfileTemplate: Hashable, Sendable, Identifiable {
 
     public static let video = ProfileTemplate(
         id: "video", name: "Video editors", symbol: "film",
-        detail: "Timeline frames at the bottom, timeline zoom on the left, undo and redo along the top.",
+        detail: "Timeline frames at the bottom, zoom on the left, playback on the right, undo and redo along the top.",
         bundleIDs: ["com.apple.FinalCut", "com.apple.iMovieApp", "com.adobe.PremierePro", "com.blackmagic-design.DaVinciResolve"],
         zones: [
             edge(Defaults.leftEdge, [.init(.slideVertical, action: Defaults.reference(.zoom))]),
@@ -164,6 +166,13 @@ public struct ProfileTemplate: Hashable, Sendable, Identifiable {
                     "forward": .keys(.init(keyCode: 124, label: "→")), "backward": .keys(.init(keyCode: 123, label: "←")), "distance": .number(4),
                 ])),
                 .init(.doubleTap, action: Defaults.keys(49, "Space", [])),
+            ]),
+            // J, K and L play backward, stop and play forward in every editor here.
+            edge(Defaults.rightEdge, [
+                .init(.slideVertical, action: Defaults.reference(.keyPair, [
+                    "forward": .keys(.init(keyCode: 37, label: "L")), "backward": .keys(.init(keyCode: 38, label: "J")), "distance": .number(14),
+                ])),
+                .init(.doubleTap, action: Defaults.keys(40, "K", [])),
             ]),
             Defaults.stripCell(1, "Undo", [.init(.tap, action: Defaults.keys(6, "Z"))]),
             Defaults.stripCell(2, "Redo", [.init(.tap, action: Defaults.keys(6, "Z", [.command, .shift]))]),

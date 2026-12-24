@@ -33,6 +33,8 @@ import TouchDeckCore
     private let core = RuntimeCore()
     private var observer: (@MainActor (TouchFrame, TouchVerdict) -> Void)?
     private var zones: [Zone] = []
+    /// Keeps macOS from slowing TouchDeck's timers while it has no window. The Mac may still sleep.
+    private var activity: (any NSObjectProtocol)?
 
     public init() {
         core.deliverEvents = { [weak self] in self?.onEvents($0) }
@@ -58,6 +60,7 @@ import TouchDeckCore
         case .running, .noTrackpad: return
         case .stopped, .paused, .failed: break
         }
+        if activity == nil { activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Reading trackpad gestures") }
         do {
             try system.start { [core] in core.receive($0) }
             status = .running(.system)
@@ -89,6 +92,8 @@ import TouchDeckCore
         system.stop()
         window.stop()
         core.interrupt(.paused, isClear: true)
+        if let activity { ProcessInfo.processInfo.endActivity(activity) }
+        activity = nil
         status = next
         updateGuard()
     }
@@ -166,7 +171,7 @@ private final class RuntimeCore: @unchecked Sendable {
     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     init() {
-        timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "TouchDeck.gestures", qos: .userInteractive))
+        timer = DispatchSource.makeTimerSource(flags: .strict, queue: DispatchQueue(label: "TouchDeck.gestures", qos: .userInteractive))
         timer.setEventHandler { [weak self] in self?.tick() }
         timer.schedule(deadline: .distantFuture)
         timer.activate()

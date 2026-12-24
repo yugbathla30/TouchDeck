@@ -15,16 +15,18 @@ import UniformTypeIdentifiers
     private let undo = UndoManager()
     /// A setup file that was opened to start the app. macOS hands it over before launching has finished.
     private var waitingFile: URL?
+    private var isAsking = false
 
     static var supportFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TouchDeck", isDirectory: true)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if handOverToRunningCopy() { return }
         preferences.appearance.apply()
         model = AppModel(store: ConfigurationStore(folder: Self.supportFolder), preferences: preferences, services: SystemServices())
         model.undoManager = undo
-        model.askToRun = { [weak self] descriptor, action in self?.ask(descriptor, action) ?? false }
+        model.askToRun = { [weak self] descriptor, action in await self?.askOnce(descriptor, action) ?? false }
         statusMenu = StatusMenu(model: model) { [weak self] in self?.open($0) }
         NSApp.mainMenu = MainMenu.make(target: self)
         observePreferences()
@@ -34,6 +36,15 @@ import UniformTypeIdentifiers
             waitingFile = nil
             importSetup(from: file)
         }
+    }
+
+    /// Two copies would both act on every gesture, and the last to save would win.
+    private func handOverToRunningCopy() -> Bool {
+        guard let id = Bundle.main.bundleIdentifier,
+              let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current && !$0.isTerminated }) else { return false }
+        other.activate()
+        NSApp.terminate(nil)
+        return true
     }
 
     private func observePreferences() {
@@ -47,13 +58,15 @@ import UniformTypeIdentifiers
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if !hasVisibleWindows { if preferences.hasFinishedOnboarding { open(.overview) } else { showOnboarding() } }
+        if !hasVisibleWindows { if preferences.hasFinishedOnboarding { open(mainWindow == nil ? .overview : model.destination) } else { showOnboarding() } }
         return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationWillTerminate(_ notification: Notification) {
+        guard let model else { return }
+        model.savePendingText()
         model.saveNow()
         model.runtime.stop()
         model.services.stop()
@@ -133,7 +146,9 @@ import UniformTypeIdentifiers
         if window === onboardingWindow { onboardingWindow = nil; preferences.hasFinishedOnboarding = true }
         if window === mainWindow { mainWindow = nil }
         // SwiftUI does not promise onDisappear when a window closes.
-        model.stopLooking()
+        model.savePendingText()
+        if mainWindow == nil { model.stopLooking(.studio) }
+        if onboardingWindow == nil { model.stopLooking(.introduction) }
         model.saveNow()
         DispatchQueue.main.async { [self] in
             window.contentViewController = nil
@@ -152,6 +167,7 @@ import UniformTypeIdentifiers
     @objc func showSettings(_ sender: Any?) { open(.settings) }
 
     @objc func exportSetup(_ sender: Any?) {
+        model.savePendingText()
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "TouchDeck Setup.touchdeck"
         panel.message = "Saves your zones, profiles and gestures."
@@ -205,6 +221,18 @@ import UniformTypeIdentifiers
         alert.messageText = title
         alert.informativeText = detail
         alert.runModal()
+    }
+
+    /// One question at a time. The alert runs from the run loop, not from inside this task: a
+    /// task would hold up the main queue, and every gesture made meanwhile would act at once
+    /// after the answer.
+    private func askOnce(_ descriptor: ActionDescriptor, _ action: ActionReference) async -> Bool {
+        guard !isAsking else { return false }
+        isAsking = true
+        defer { isAsking = false }
+        return await withCheckedContinuation { continuation in
+            RunLoop.main.perform { MainActor.assumeIsolated { continuation.resume(returning: self.ask(descriptor, action)) } }
+        }
     }
 
     /// Asked before an action that is hard to take back, or a command nobody approved yet.

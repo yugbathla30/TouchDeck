@@ -9,7 +9,9 @@ struct DockAPI: @unchecked Sendable {
         case showDesktop = "com.apple.showdesktop.awake"
     }
 
-    private typealias Send = @convention(c) (CFString, Int32) -> Int32
+    /// Whether it returns anything is not documented, and a wrong guess would open Mission
+    /// Control and then press the shortcut that closes it. So the answer is not looked at.
+    private typealias Send = @convention(c) (CFString, Int32) -> Void
     private let sendNotification: Send
 
     init?() {
@@ -18,5 +20,5 @@ struct DockAPI: @unchecked Sendable {
         sendNotification = send
     }
 
-    func send(_ request: Request) -> Bool { sendNotification(request.rawValue as CFString, 0) == 0 }
+    func send(_ request: Request) { sendNotification(request.rawValue as CFString, 0) }
 }

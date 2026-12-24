@@ -5,7 +5,7 @@ A Mac menu bar app that turns the edges, corners and any other part of your trac
 - **Left edge:** slide for display brightness, or for the keyboard light with ⌥.
 - **Right edge:** slide for volume, double tap to mute.
 - **Bottom edge:** slide to move through a song or video, double tap to play or pause.
-- **Top edge:** four places to tap for shortcuts. Off until you switch it on.
+- **Top edge:** tap for a screenshot, Mission Control or Spotlight, hold to lock. Off until you switch it on.
 - **Anywhere else:** draw your own zone.
 
 Brightness, volume and the keyboard light work without granting any permission. TouchDeck asks for access only when you switch on something
@@ -15,7 +15,7 @@ Needs macOS 14 or later on Apple silicon. `BUILD_AND_INSTALL.md` has the two way
 
 ## Using it
 
-- **Rest your finger, then slide,** and any slide runs at a quarter of its speed.
+- **Rest your finger, then slide,** and brightness, volume, scrubbing and scrolling run at a quarter of their speed.
 - The pointer stays where it was while a zone is in use. Two-finger scrolling, clicking and pinching are left alone.
 - **Trackpad Studio** shows your trackpad at its real proportions. Click a zone to change it, drag to move it, pull a handle to resize it, or drag
   on empty glass to draw a new one. **Test** shows your fingers live and says why a touch was ignored.

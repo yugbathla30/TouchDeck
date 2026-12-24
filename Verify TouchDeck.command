@@ -14,7 +14,8 @@ print -P "\n  %BTouchDeck verification%b\n  About five minutes. You are needed o
 { sw_vers; sysctl -n hw.model machdep.cpu.brand_string hw.memsize; xcodebuild -version; xcrun swift --version; } > "$out/environment.txt" 2>&1
 pkill -x TouchDeck
 
-if ! ls Probe/results/*.jsonl >/dev/null 2>&1; then
+probes=(Probe/results/*.jsonl(N))
+if (( ! ${#probes} )); then
   say "1. Trackpad test (needs your finger, about a minute)"
   zsh "Probe/Trackpad Test.command"
 else
@@ -32,20 +33,26 @@ say "3. Unit tests"
 if xcrun swift test > "$out/tests.log" 2>&1; then note "Unit tests: ok. $(grep -E 'Test run with' "$out/tests.log" | tail -1 | sed 's/^[^T]*//')"
 else note "Unit tests: FAILED, see tests.log"; fi
 
+# Started through macOS, not from this window: a program started here would count as Terminal
+# and use Terminal's permissions.
 say "4. System integrations (brightness, volume and keyboard light move briefly)"
-"$app/Contents/MacOS/TouchDeck" --self-test "$out" | tee "$out/self-test.txt" | sed 's/^/  /'
-note "Self-test: $(grep -c PASS "$out/self-test.txt") passed, $(grep -c FAIL "$out/self-test.txt") failed, $(grep -c SKIPPED "$out/self-test.txt") skipped"
+open -n -W "$app" --args --self-test "$PWD/$out" 2>> "$out/open.log"
+if [[ -s "$out/self-test.md" ]]; then
+  grep '^- ' "$out/self-test.md" | sed 's/^/  /'
+  note "Self-test: $(grep -c '^- PASS' "$out/self-test.md") passed, $(grep -c '^- FAIL' "$out/self-test.md") failed, $(grep -c '^- SKIPPED' "$out/self-test.md") skipped"
+else note "Self-test: did not finish, see open.log"; fi
 
 say "5. Drawing every screen (windows open out of sight)"
-"$app/Contents/MacOS/TouchDeck" --render "$out/screens" > "$out/render.log" 2>&1 && note "Screens drawn: $(ls "$out/screens" | wc -l | tr -d ' ')" || note "Screens: FAILED, see render.log"
+open -n -W "$app" --args --render "$PWD/$out/screens" 2>> "$out/open.log"
+screens=("$out"/screens/*.png(N)); note "Screens drawn: ${#screens}"
 
 say "6. Idle cost: keep your hands off the trackpad for 60 seconds"
-"$app/Contents/MacOS/TouchDeck" -hasFinishedOnboarding YES -opensWindowAtLaunch NO > "$out/run.log" 2>&1 &
-pid=$!
+open -n -g "$app" --args -hasFinishedOnboarding YES -opensWindowAtLaunch NO 2>> "$out/open.log"
+sleep 2; pid=$(pgrep -nx TouchDeck)
 seconds() { ps -o cputime= -p $pid | awk -F: '{ s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print s }'; }
 memory() { footprint -p $pid 2>/dev/null | awk '/phys_footprint:/ { print $2, $3; exit }'; }
 sleep 12
-if ! kill -0 $pid 2>/dev/null; then note "The app stopped by itself, see run.log"; else
+if [[ -z "$pid" ]] || ! kill -0 $pid 2>/dev/null; then note "The app did not stay open, see open.log"; else
   a=$(seconds); sleep 60; b=$(seconds)
   note "Idle for 60 s: $(( (b - a) * 100 / 60.0 ))% of one core, memory $(memory)"
   say "7. Cost in use (needs your finger): slide up and down the right edge for 20 seconds"

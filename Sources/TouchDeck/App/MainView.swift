@@ -24,6 +24,7 @@ struct MainView: View {
             }
             .frame(minWidth: 780, minHeight: 540)
         }
+        .environment(model)
         .frame(minWidth: 1000, minHeight: 620)
         .background { if model.inputStatus == .running(.window) { WindowTouches(runtime: model.runtime) } }
     }

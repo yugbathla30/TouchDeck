@@ -11,6 +11,8 @@ public struct ConfigurationStore: Sendable {
         case backup
         /// Neither could be read. The damaged file was kept beside the new one.
         case reset
+        /// The file was made by a later version. It was kept beside the new one, unchanged.
+        case newer
     }
 
     public enum StoreError: Error, Equatable, Sendable {
@@ -28,12 +30,19 @@ public struct ConfigurationStore: Sendable {
     public func load() -> (Configuration, Source) {
         let files = FileManager.default
         guard files.fileExists(atPath: file.path) || files.fileExists(atPath: backup.path) else { return (Defaults.configuration, .firstRun) }
-        if let data = try? Data(contentsOf: file), let c = try? Self.decode(data) { return (c, .saved) }
-        if files.fileExists(atPath: file.path) {
-            let kept = folder.appendingPathComponent("Setup damaged.json")
+        func keep(as name: String) {
+            guard files.fileExists(atPath: file.path) else { return }
+            let kept = folder.appendingPathComponent(name)
             try? files.removeItem(at: kept)
             try? files.copyItem(at: file, to: kept)
         }
+        if let data = try? Data(contentsOf: file) {
+            do { return (try Self.decode(data), .saved) } catch StoreError.newerVersion {
+                keep(as: "Setup from a newer version.json")
+                return (Defaults.configuration, .newer)
+            } catch {}
+        }
+        keep(as: "Setup damaged.json")
         if let data = try? Data(contentsOf: backup), let c = try? Self.decode(data) { return (c, .backup) }
         return (Defaults.configuration, .reset)
     }

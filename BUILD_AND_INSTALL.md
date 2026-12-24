@@ -11,7 +11,12 @@
 
 TouchDeck lives in the menu bar. If you hide its icon, open the app again from Applications to get the window back.
 
-To remove it: quit it from the menu bar, delete the app, and delete `~/Library/Application Support/TouchDeck`.
+To remove it: switch off "Open at login" in its Settings, quit it from the menu bar and delete the app. Its files go with
+
+```sh
+rm -r ~/Library/Application\ Support/TouchDeck
+defaults delete com.yug.TouchDeck
+```
 
 ## Build it yourself
 

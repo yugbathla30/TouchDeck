@@ -130,6 +130,38 @@ import Testing
         #expect(c.profiles[0].changes.isEmpty)
     }
 
+    @Test func aZoneNeverAppearsTwice() throws {
+        var c = Defaults.configuration
+        c.profiles = [Profile(id: "p", name: "P", bundleIDs: ["x"], inherits: false)]
+        var left = Defaults.leftEdge
+        left.name = "Mine"
+        c.update(left, in: "p")
+        c.profiles[0].inherits = true
+        #expect(c.zones(in: c.profiles[0]).filter { $0.id == .leftEdge }.map(\.zone.name) == ["Mine"])
+        left.name = "Still mine"
+        c.update(left, in: "p")
+        #expect(c.zones(in: c.profiles[0]).first { $0.id == .leftEdge }?.zone.name == "Still mine")
+        // Removing its own version brings the shared one back.
+        c.remove(.leftEdge, in: "p")
+        #expect(c.zones(in: c.profiles[0]).first { $0.id == .leftEdge }?.origin == .everywhere)
+    }
+
+    @Test func anAppBelongsToOneProfile() {
+        var c = Defaults.configuration
+        c.profiles = [Profile(id: "a", name: "A", bundleIDs: ["com.x"]), Profile(id: "b", name: "B", bundleIDs: [])]
+        c.assign("COM.X", to: "b")
+        #expect(c.profiles[0].bundleIDs.isEmpty && c.profile(for: "com.x")?.id == "b")
+        c.assign("com.x", to: "b")
+        #expect(c.profiles[1].bundleIDs.count == 1)
+    }
+
+    @Test func numbersStayInTheirRange() {
+        let c = Configuration(everywhere: [Zone(name: "Z", frame: .full, bindings: [
+            .init(.tap, action: .init(.skipForward, ["seconds": .number(1e300)])), .init(.hold, action: .init(.skipBack, ["seconds": .number(.nan)])),
+        ])]).normalized()
+        #expect(c.everywhere[0].bindings.map { $0.action.number("seconds") } == [120, 10])
+    }
+
     @Test func profileCanStartFromNothing() {
         var c = Defaults.configuration
         c.profiles = [Profile(id: "p", name: "P", bundleIDs: ["x"], inherits: false)]
@@ -192,6 +224,18 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: store.folder.appendingPathComponent("Setup damaged.json").path))
     }
 
+    @Test func setupsFromANewerVersionAreKept() throws {
+        let store = temporaryStore()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        try FileManager.default.createDirectory(at: store.folder, withIntermediateDirectories: true)
+        let newer = Data(#"{"kind":"touchdeck.setup","setup":{"version":99}}"#.utf8)
+        try newer.write(to: store.file)
+        let (loaded, source) = store.load()
+        #expect(source == .newer && loaded == Defaults.configuration)
+        try store.save(loaded)
+        #expect(try Data(contentsOf: store.folder.appendingPathComponent("Setup from a newer version.json")) == newer)
+    }
+
     @Test func refusesOtherFilesAndNewerVersions() throws {
         #expect(throws: ConfigurationStore.StoreError.notATouchDeckFile) { try ConfigurationStore.decode(Data("{}".utf8)) }
         let newer = Data(#"{"kind":"touchdeck.setup","setup":{"version":99}}"#.utf8)
@@ -199,7 +243,11 @@ import Testing
     }
 
     @Test func onlyActionsThatReachOutsideNeedApproval() {
-        #expect(Defaults.reference(.shell, ["command": .text("ls")]).approvalKey == "command:ls")
+        let here = Defaults.reference(.shell, ["command": .text("./run.sh")])
+        let elsewhere = Defaults.reference(.shell, ["command": .text("./run.sh"), "folder": .text("~/Downloads")])
+        #expect(here.approvalKey != nil && here.approvalKey != elsewhere.approvalKey)
+        #expect(elsewhere.approvalText?.contains("~/Downloads") == true)
+        #expect(Defaults.reference(.openProject, ["folder": .text("~/x.command")]).approvalKey != nil)
         #expect(Defaults.reference(.runShortcut, ["name": .text("Focus")]).approvalKey == "shortcut:Focus")
         #expect(Defaults.reference(.openURL, ["url": .text("https://example.com")]).approvalKey != nil)
         #expect(ActionReference(.volume).approvalKey == nil && Defaults.reference(.shell).approvalKey == nil)
@@ -210,7 +258,7 @@ import Testing
         c.everywhere[0].set(.init(.tap, action: Defaults.reference(.shell, ["command": .text("rm -rf ~/x")])))
         c.everywhere[0].set(.init(.hold, action: .init("future.action")))
         let preview = try ImportPreview(data: ConfigurationStore.encode(c))
-        #expect(preview.needsApproval.compactMap(\.approvalText) == ["rm -rf ~/x"])
+        #expect(preview.needsApproval.compactMap { $0.text("command") } == ["rm -rf ~/x"])
         #expect(preview.unknownActions == ["future.action"])
     }
 }

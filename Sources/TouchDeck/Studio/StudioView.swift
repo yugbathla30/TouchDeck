@@ -25,11 +25,9 @@ struct StudioView: View {
             Divider()
             inspector.frame(width: 312)
         }
-        .onChange(of: isTesting) { _, testing in
-            model.previewsEditedProfile = testing
-            if testing { model.beginLive() } else { model.endLive() }
-        }
-        .onDisappear { if isTesting { isTesting = false; model.previewsEditedProfile = false; model.endLive() } }
+        .onChange(of: isTesting) { _, testing in if testing { model.startLooking(.studio) } else { model.stopLooking(.studio) } }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in isTesting = false }
+        .onDisappear { model.stopLooking(.studio) }
     }
 
     // MARK: Canvas

@@ -1,39 +1,40 @@
 # Tasks
 
-Kept up to date while TouchDeck was built. `x` done, `~` done but only provable on the real Mac, blank not done.
+`x` done. `Mac` needs the real MacBook Air, and is not called done until it has run there.
 
 ## Phase 1. Reconnaissance
-- [x] Research competitors, trackpad input and system integrations, `RESEARCH.md`
+- [x] Research competitors, trackpad input and system integrations: `RESEARCH.md`
 - [x] Find a way to compile for macOS without a shell on the Mac
 
 ## Phase 2. Architecture
-- [x] Modules, protocols, event and action models, profiles, storage, `ARCHITECTURE.md`
+- [x] Modules, protocols, event and action models, profiles, storage: `ARCHITECTURE.md`
 
 ## Phase 3. Hardware proof of concept
 - [x] Standalone probe that logs raw contacts and compares four ways of holding the pointer
-- [ ] Probe run on the MacBook Air
+- [ ] Mac: run the probe
 
 ## Phase 4. Design
-- [x] Design tokens, icon, main window, Studio, settings, onboarding, HUD, menu bar
+- [x] Design tokens, icon, main window, Studio, settings, introduction, HUD, menu bar
+- [ ] Mac: look at every screen, light and dark
 
 ## Phase 5. Core engineering
-- [x] Gesture engine
-- [ ] Trackpad provider, pointer hold, click filter, haptics
-- [x] Action registry, catalogue and runner
-- [ ] System integrations
+- [x] Gesture engine, trackpad provider, public fallback, pointer hold, click filter, haptics
+- [x] Action registry, 49 actions, runner, system integrations
 - [x] Saving, backup, import and export
 
 ## Phase 6. Advanced features
-- [x] App profiles with inheritance and per-zone changes
-- [ ] Media integrations
+- [x] App profiles with inheritance; five ready-made ones
+- [x] Media integrations: Spotify, Music, QuickTime Player, VLC, Safari, Chrome and its relatives, arrow keys elsewhere
 - [x] Custom zones drawn on the pad
-- [x] Approvals for imported commands, shortcuts and links
+- [x] Approvals for imported commands, shortcuts, links and projects
 
 ## Phase 7. Validation
-- [ ] Unit tests on Linux
-- [ ] Unit tests, self-test, screens and measurements on the Mac
-- [ ] Independent review
+- [x] Unit tests in Swift 6 mode
+- [x] Independent review: 30 findings, all fixed or answered
+- [ ] Mac: native build and system tests with Xcode
+- [ ] Mac: self-test, CPU and memory while idle, sliding and pointing
+- [ ] Mac: media, permissions, sleep and wake, several displays
 
 ## Phase 8. Delivery
-- [ ] Signed `TouchDeck.app`
-- [ ] README, TESTING, KNOWN_LIMITATIONS, BUILD_AND_INSTALL
+- [x] Signed `TouchDeck.app` for Apple silicon
+- [x] README, TESTING, KNOWN_LIMITATIONS, BUILD_AND_INSTALL, PRIVACY

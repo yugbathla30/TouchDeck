@@ -86,7 +86,7 @@ struct HUDView: View {
     }
 
     static func time(_ seconds: Double) -> String {
-        guard seconds.isFinite, seconds >= 0 else { return "0:00" }
+        guard seconds >= 0, seconds < 360_000 else { return "0:00" }
         let s = Int(seconds.rounded())
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
     }
@@ -116,8 +116,9 @@ private struct HUDMaterial: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        let side = radius * 2 + 1
-        let mask = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+        let radius = radius, side = radius * 2 + 1
+        // The image may be drawn on any thread.
+        let mask = NSImage(size: NSSize(width: side, height: side), flipped: false) { @Sendable rect in
             NSColor.black.setFill()
             NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
             return true

@@ -23,7 +23,7 @@ import TouchDeckCore
     }
 
     func show(_ request: DockAPI.Request, _ hotKey: SystemHotKey) throws {
-        if dock?.send(request) == true { return }
+        if let dock { return dock.send(request) }
         if permissions.isGranted(.accessibility), let shortcut = hotKeys.keys(for: hotKey) { return try keys.press(shortcut) }
         if request == .missionControl, NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Mission Control.app")) { return }
         throw ActionProblem("macOS did not open it. Allow Accessibility so TouchDeck can press the shortcut instead.")

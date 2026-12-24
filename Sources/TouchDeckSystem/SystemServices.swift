@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import TouchDeckCore
@@ -154,9 +155,15 @@ import TouchDeckCore
         command(.rightHalf, needsKeys) { _ in try await windows.move(to: .rightHalf); return nil }
 
         // Apps and text
+        // While TouchDeck is in front these would land in its own window: Undo would take back
+        // the person's setup, and Command-W would close the Studio.
+        func onlyInOtherApps() throws {
+            guard !NSApp.isActive else { throw ActionProblem("TouchDeck is in front, so this was not sent. Try it in the app itself.") }
+        }
         let shortcuts = AppShortcuts(keys: keys, frontmost: frontmost)
         command(.pressKeys, { action in action.keys("keys") == nil ? .unavailable("Record a shortcut for this gesture first.") : needsKeys(action) }) { action in
             guard let first = action.keys("keys") else { throw ActionProblem("Record a shortcut for this gesture first.") }
+            try onlyInOtherApps()
             try keys.press(first)
             if let second = action.keys("then") {
                 // Editors wait for the second part, but need a moment to notice the first.
@@ -166,23 +173,31 @@ import TouchDeckCore
             return nil
         }
         step(.keyPair, { action in action.keys("forward") == nil && action.keys("backward") == nil ? .unavailable("Record a shortcut for each direction first.") : needsKeys(action) }) { direction, action in
+            try onlyInOtherApps()
             if let combo = action.keys(direction > 0 ? "forward" : "backward") { try keys.press(combo) }
             return nil
         }
         step(.undoRedo, needsKeys) { direction, _ in
+            try onlyInOtherApps()
             if direction > 0 { try shortcuts.redo() } else { try shortcuts.undo() }
             return .message(symbol: direction > 0 ? "arrow.uturn.forward" : "arrow.uturn.backward", text: direction > 0 ? "Redo" : "Undo")
         }
         step(.zoom, needsKeys) { direction, _ in
+            try onlyInOtherApps()
             if direction > 0 { try shortcuts.zoomIn() } else { try shortcuts.zoomOut() }
             return nil
         }
-        step(.tabs, needsKeys) { direction, _ in try shortcuts.tab(direction); return nil }
+        step(.tabs, needsKeys) { direction, _ in
+            try onlyInOtherApps()
+            try shortcuts.tab(direction)
+            return nil
+        }
         all[.scroll] = Entry(implementation: .scrub(ScrollAction(keys: keys)), availability: needsKeys)
         command(.openApp, always) { try await Opener.app($0.text("app")); return nil }
         command(.openURL, always) { try Opener.link($0.text("url")); return nil }
         command(.pasteText, { action in action.text("text") == nil ? .unavailable("Write the text for this gesture first.") : needsKeys(action) }) { action in
             guard let text = action.text("text") else { throw ActionProblem("Write the text for this gesture first.") }
+            try onlyInOtherApps()
             try paster.paste(text)
             return nil
         }
@@ -197,7 +212,7 @@ import TouchDeckCore
             try keys.press(CGKeyCode(21), .maskCommand)
             return nil
         }
-        command(.runShortcut, always) { try await Shortcuts.run($0.text("name")) }
+        command(.runShortcut, always) { [weak self] action in try await Shortcuts.run(action.text("name")) { self?.present($0) } }
 
         // Developer
         command(.openTerminal, always) { try await Opener.terminal($0.text("app"), folder: $0.text("folder")); return nil }

@@ -27,7 +27,7 @@ struct OverviewView: View {
                         Hairline()
                         frontApp
                         Hairline()
-                        if model.loadedFrom == .backup || model.loadedFrom == .reset { recovered; Hairline() }
+                        if [.backup, .reset, .newer].contains(model.loadedFrom) { recovered; Hairline() }
                         if let problem = model.saveProblem { attention(problem, detail: nil) { Button("Try Again") { model.saveNow() } }; Hairline() }
                         ForEach(model.missingPermissions, id: \.key) { permission in
                             PermissionRow(model: model, permission: permission)
@@ -69,8 +69,10 @@ struct OverviewView: View {
     }
 
     private var recovered: some View {
-        attention(model.loadedFrom == .backup ? "Your setup file was damaged, so TouchDeck used the backup." : "Your setup file was damaged, so TouchDeck started from the default setup.",
-                  detail: "The damaged file is kept as “Setup damaged.json”.") {
+        let isNewer = model.loadedFrom == .newer
+        return attention(isNewer ? "Your setup was made by a newer TouchDeck, so this one started from the default setup."
+                  : model.loadedFrom == .backup ? "Your setup file was damaged, so TouchDeck used the backup." : "Your setup file was damaged, so TouchDeck started from the default setup.",
+                  detail: isNewer ? "Your file is kept as “Setup from a newer version.json”." : "The damaged file is kept as “Setup damaged.json”.") {
             Button("Show in Finder") { NSWorkspace.shared.open(model.setupFolder) }
         }
     }
@@ -85,18 +87,20 @@ struct LabelledTrackpad: View {
     var model: AppModel
     var zones: [ResolvedZone]
     var padWidth: CGFloat = 400
+    /// Clicking a zone opens it in the Studio.
+    var opensStudio = true
 
     var body: some View {
         let height = padWidth / CGFloat(max(1.2, model.surface.aspectRatio)) + padWidth * 0.1
         VStack(spacing: Space.m) {
             HStack(alignment: .center, spacing: Space.l) {
                 label(side { $0.x < 0.01 && $0.maxX < 0.5 && $0.height > 0.3 }, .trailing).frame(maxWidth: .infinity, alignment: .trailing)
-                TrackpadView(surface: model.surface, zones: zones.reversed(), showsLabels: true) { id in
+                TrackpadView(surface: model.surface, zones: zones.reversed(), showsLabels: true, onSelect: opensStudio ? { id in
                     guard let id else { return }
                     model.editedProfileID = model.activeProfile?.id
                     model.selectedZoneID = id
                     model.destination = .studio
-                }
+                } : nil)
                 .frame(width: padWidth, height: height)
                 label(side { $0.maxX > 0.99 && $0.x > 0.5 && $0.height > 0.3 }, .leading).frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -75,6 +75,8 @@ struct ZoneInspector: View {
     var item: ResolvedZone
     var profile: Profile?
     @State private var openBinding: GestureBinding.ID?
+    /// The gesture whose last choice was already taken by another one in this zone.
+    @State private var clash: GestureBinding.ID?
 
     private var zone: Zone { item.zone }
     private var hasSlides: Bool { zone.bindings.contains { $0.trigger.isContinuous } }
@@ -163,20 +165,33 @@ struct ZoneInspector: View {
             VStack(spacing: 0) {
                 ForEach(zone.bindings) { binding in
                     if binding.id != zone.bindings.first?.id { Hairline() }
-                    BindingRow(model: model, zone: zone, binding: binding, isOpen: openBinding == binding.id) {
+                    BindingRow(model: model, binding: binding, isOpen: openBinding == binding.id, clashes: clash == binding.id) {
                         withAnimation(Motion.settle) { openBinding = openBinding == binding.id ? nil : binding.id }
-                    } onChange: { new in
-                        change("Change Gesture") { zone in
-                            guard let i = zone.bindings.firstIndex(where: { $0.id == binding.id }) else { return }
-                            if new.id != binding.id, zone.bindings.contains(where: { $0.id == new.id }) { return }
-                            zone.bindings[i] = new
-                        }
-                        openBinding = new.id
+                    } onChange: { edit in
+                        changeBinding(binding.id, edit)
                     } onRemove: {
                         change("Remove Gesture") { $0.removeBinding(binding.id) }
                     }
                 }
             }
+        }
+    }
+
+    /// Applies an edit to the gesture as it is now, not as it was when the row was drawn.
+    private func changeBinding(_ id: GestureBinding.ID, _ edit: (inout GestureBinding) -> Void) {
+        clash = nil
+        change("Change Gesture") { zone in
+            guard let i = zone.bindings.firstIndex(where: { $0.id == id }) else { return }
+            var new = zone.bindings[i]
+            edit(&new)
+            if new.id != id {
+                guard !zone.bindings.contains(where: { $0.id == new.id }) else {
+                    clash = id
+                    return
+                }
+                if openBinding == id { openBinding = new.id }
+            }
+            zone.bindings[i] = new
         }
     }
 
@@ -252,6 +267,7 @@ struct ZoneInspector: View {
     /// A text field can save after the zone was deleted or another profile chosen, so this
     /// writes to the profile it was opened for, and only while the zone is still there.
     private func change(_ name: String, _ edit: (inout Zone) -> Void) {
+        model.savePendingText()
         let owner = model.configuration.profile(id: profile?.id)
         guard profile == nil || owner != nil, var current = model.configuration.zones(in: owner).first(where: { $0.id == zone.id })?.zone else { return }
         edit(&current)
@@ -267,11 +283,11 @@ struct ZoneInspector: View {
 /// One gesture: closed it reads as a sentence, open it shows every choice.
 private struct BindingRow: View {
     var model: AppModel
-    var zone: Zone
     var binding: GestureBinding
     var isOpen: Bool
+    var clashes: Bool
     var toggle: () -> Void
-    var onChange: (GestureBinding) -> Void
+    var onChange: (_ edit: (inout GestureBinding) -> Void) -> Void
     var onRemove: () -> Void
     @State private var picksAction = false
 
@@ -315,7 +331,7 @@ private struct BindingRow: View {
                 }
             }
             line("Keys held") {
-                Picker("Keys held", selection: Binding(get: { binding.modifiers }, set: { m in edit { $0.modifiers = m } })) {
+                Picker("Keys held", selection: Binding(get: { binding.modifiers }, set: { m in onChange { $0.modifiers = m } })) {
                     Text("None").tag(Modifiers([]))
                     ForEach([Modifiers.option, .control, .shift, .command, .function, [.control, .option]], id: \.rawValue) { m in
                         Text(m.longName).tag(m)
@@ -323,22 +339,26 @@ private struct BindingRow: View {
                 }
             }
             line("Fingers") {
-                Picker("Fingers", selection: Binding(get: { binding.fingers }, set: { n in edit { $0.fingers = n } })) {
+                Picker("Fingers", selection: Binding(get: { binding.fingers }, set: { n in onChange { $0.fingers = n } })) {
                     Text("One").tag(1)
                     Text("Two").tag(2)
                 }
             }
+            if clashes { Text("Another gesture in this zone already uses that.").font(.small).foregroundStyle(.orange) }
             line("Action") {
                 Button { picksAction = true } label: { Label(action?.name ?? "Choose", systemImage: action?.symbol ?? "bolt").lineLimit(1) }
                     .popover(isPresented: $picksAction, arrowEdge: .leading) {
                         ActionPicker(model: model, trigger: binding.trigger, selection: binding.action.id) { chosen in
                             picksAction = false
-                            edit { $0.action = chosen.defaultReference }
+                            onChange { $0.action = chosen.defaultReference }
                         }
                     }
             }
             if let action {
-                ActionFieldsForm(model: model, descriptor: action, reference: binding.action) { new in edit { $0.action = new } }
+                ActionFieldsForm(model: model, descriptor: action, reference: binding.action) { edit in
+                    // A late save must not bring back an action that was just replaced.
+                    onChange { if $0.action.id == action.id { edit(&$0.action) } }
+                }
                 ActionNotice(model: model, descriptor: action, reference: binding.action)
             }
             if binding.trigger.isStationary, model.services.permissions.status(for: .accessibility) != .granted, SystemTrackpad.tapToClick {
@@ -361,15 +381,9 @@ private struct BindingRow: View {
         }
     }
 
-    private func edit(_ change: (inout GestureBinding) -> Void) {
-        var new = binding
-        change(&new)
-        onChange(new)
-    }
-
     /// Slides need an action that can follow the finger; taps need one that runs once.
     private func setTrigger(_ trigger: GestureTrigger) {
-        edit {
+        onChange {
             $0.trigger = trigger
             if let action, !action.style.accepts(trigger) { $0.action = trigger.isContinuous ? .init(.volume) : .init(.playPause) }
         }
@@ -395,7 +409,11 @@ struct CommitField: View {
     var prompt: String
     var isMultiline = false
     var commit: (String) -> Void
+    @Environment(AppModel.self) private var model
+    @State private var id = UUID()
     @State private var draft = ""
+    /// What was last saved or shown.
+    @State private var saved = ""
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -407,12 +425,30 @@ struct CommitField: View {
             }
         }
         .focused($isFocused)
-        .onAppear { draft = text }
-        .onChange(of: text) { _, new in if !isFocused { draft = new } }
+        .onAppear {
+            draft = text
+            saved = text
+        }
+        .onChange(of: text) { old, new in
+            guard !isFocused || draft == old else { return }
+            draft = new
+            saved = new
+        }
         .onSubmit(save)
-        .onChange(of: isFocused) { _, focused in if !focused { save() } }
-        .onDisappear(perform: save)
+        .onChange(of: isFocused) { _, focused in
+            if focused {
+                model.pendingText = (id, save)
+            } else {
+                if model.pendingText?.id == id { model.pendingText = nil }
+                save()
+            }
+        }
+        .onDisappear { if model.pendingText?.id == id { model.savePendingText() } }
     }
 
-    private func save() { if draft != text { commit(draft) } }
+    private func save() {
+        guard draft != saved else { return }
+        saved = draft
+        commit(draft)
+    }
 }

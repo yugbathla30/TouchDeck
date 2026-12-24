@@ -17,7 +17,12 @@ import TouchDeckCore
         // cannot be kept safe. Then the text is typed and the clipboard left alone.
         if #available(macOS 15.4, *), [.ask, .alwaysDeny].contains(board.accessBehavior) { return try keys.type(text) }
         restore?.cancel()
-        if original == nil || board.changeCount != ownChange { original = Self.copy(of: board) }
+        if original == nil || board.changeCount != ownChange {
+            let copy = Self.copy(of: board)
+            // Something is there but none of it could be read: the person said no. Clearing it would lose it.
+            guard copy.isEmpty || copy.contains(where: { !$0.types.isEmpty }) else { return try keys.type(text) }
+            original = copy
+        }
         let item = NSPasteboardItem()
         item.setString(text, forType: .string)
         // The marks clipboard managers look for, so this does not end up in their history.

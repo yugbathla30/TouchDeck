@@ -16,12 +16,10 @@ way it reaches the network is through something you chose: a link you put on a g
 
 ## What it saves
 
-Everything is in `~/Library/Application Support/TouchDeck`, in readable files:
-
-- `Setup.json`: your zones, profiles and gesture settings. `Setup backup.json`: the version before it.
-- The commands, shortcuts and links you approved. They are kept apart from the setup, so an exported file never carries them.
-
-App preferences, such as the appearance, are in macOS's own preferences under `com.yug.TouchDeck`.
+- In `~/Library/Application Support/TouchDeck`, as readable files: `Setup.json` with your zones, profiles and gesture settings, and `Setup backup.json`, the
+  version before it.
+- In macOS's preferences under `com.yug.TouchDeck`: choices such as the appearance, which players macOS lets TouchDeck control, and fingerprints of the
+  commands, shortcuts, links and projects you approved. A fingerprint can be compared with a command but not turned back into it. An exported setup never carries them.
 
 ## Permissions
 
@@ -41,7 +39,7 @@ click and scroll events only. It never asks macOS for key events.
 ## Commands you write
 
 "Run a command" runs with your own account's access, in a separate process, without administrator rights, and is stopped after
-60 seconds. A command, shortcut or link that arrives in an imported setup is blocked until you approve that exact text.
+60 seconds. A command, shortcut, link or project that arrives in an imported setup is blocked until you approve exactly that, folder included.
 
 ## Private Apple frameworks
 

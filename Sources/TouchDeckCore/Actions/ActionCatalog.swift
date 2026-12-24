@@ -154,7 +154,7 @@ public enum ActionCatalog {
         .init(.openTerminal, "New terminal window", "Opens a terminal in the folder you choose.", symbol: "apple.terminal", .developer, .command,
               fields: [.init("app", "Terminal app", .application, default: .text("com.apple.Terminal")),
                        .init("folder", "Folder", .text(placeholder: "~/"), default: .text("~/"))]),
-        .init(.openProject, "Open a project", "Opens a folder in your editor.", symbol: "folder", .developer, .command,
+        .init(.openProject, "Open a project", "Opens a folder or workspace in your editor, or switches to it.", symbol: "folder", .developer, .command,
               fields: [.init("app", "Editor", .application, default: .text("com.microsoft.VSCode")),
                        .init("folder", "Folder", .text(placeholder: "~/code/my-project"), default: .text(""))]),
         .init(.shell, "Run a command", "Runs a shell command as you, without a window.", symbol: "terminal", .developer, .command,

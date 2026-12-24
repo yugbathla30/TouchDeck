@@ -39,7 +39,7 @@ import TouchDeckSystem
 
     /// A trackpad with its left edge filled; an outline while off.
     static func icon(isOn: Bool) -> NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { @Sendable _ in
             NSColor.black.set()
             let pad = NSRect(x: 1.5, y: 3.5, width: 15, height: 11)
             let outline = NSBezierPath(roundedRect: pad, xRadius: 2.6, yRadius: 2.6)
@@ -76,8 +76,9 @@ import TouchDeckSystem
             guard let binding = item.zone.bindings.first, let descriptor = model.registry.descriptor(binding.action.id) else { continue }
             let entry = action("\(item.zone.name): \(descriptor.name)") { [weak self] in
                 guard let self else { return }
-                model.editedProfileID = profile?.id
-                model.setZone(item, enabled: !item.zone.isEnabled)
+                var zone = item.zone
+                zone.isEnabled.toggle()
+                model.update(zone, in: profile?.id, named: zone.isEnabled ? "Turn On \(zone.name)" : "Turn Off \(zone.name)")
             }
             entry.state = item.zone.isEnabled ? .on : .off
             entry.image = NSImage(systemSymbolName: descriptor.symbol, accessibilityDescription: nil)

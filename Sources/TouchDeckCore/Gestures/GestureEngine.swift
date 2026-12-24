@@ -213,6 +213,8 @@ public struct GestureEngine: Sendable {
         } else if phase == .ignored || verdict == .ignored(.palm) {
             verdict = .idle
         }
+        // The next click comes from this touch, which macOS handled, not from the gesture before it.
+        if phase == .ignored { claim = nil }
         phase = .idle
     }
 

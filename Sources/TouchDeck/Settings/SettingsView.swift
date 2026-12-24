@@ -91,10 +91,13 @@ struct SettingsView: View {
                     ValueSlider(title: "Distance before a slide starts", value: gesture(\.activationDistance), range: 1.5...8, step: 0.5) { String(format: "%.1f mm", $0) }
                     ValueSlider(title: "How straight a slide must be", value: gesture(\.straightness), range: 1...3, step: 0.1) { String(format: "%.1f : 1", $0) }
                     ValueSlider(title: "Longest tap", value: gesture(\.tapMaxDuration), range: 0.12...0.4, step: 0.02) { "\(Int(($0 * 1000).rounded())) ms" }
+                    ValueSlider(title: "How far a tap may wander", value: gesture(\.tapMaxTravel), range: 1...4, step: 0.2) { String(format: "%.1f mm", $0) }
                     ValueSlider(title: "Pause between two taps", value: gesture(\.doubleTapGap), range: 0.15...0.5, step: 0.01) { "\(Int(($0 * 1000).rounded())) ms" }
                     ValueSlider(title: "Hold time", value: gesture(\.holdDuration), range: 0.25...1, step: 0.05) { "\(Int(($0 * 1000).rounded())) ms" }
                     ValueSlider(title: "Swipe length", value: gesture(\.swipeDistance), range: 6...25, step: 1) { "\(Int($0)) mm" }
                     ValueSlider(title: "Speed after resting first", value: gesture(\.fineRatio), range: 0.1...0.6, step: 0.05) { "\(Int(($0 * 100).rounded()))%" }
+                    ValueSlider(title: "Shortest time between two gestures", value: gesture(\.cooldown), range: 0...0.6, step: 0.02) { "\(Int(($0 * 1000).rounded())) ms" }
+                    ValueSlider(title: "Treat as a palm from", value: gesture(\.palmWidth), range: 8...16, step: 0.5) { String(format: "%.1f mm wide", $0) }
                     ValueSlider(title: "Ignore touches after typing for", value: gesture(\.typingGuard), range: 0...1, step: 0.05) { "\(Int(($0 * 1000).rounded())) ms" }
                     HStack {
                         Spacer()
@@ -137,7 +140,7 @@ struct SettingsView: View {
             Row("Position on the display") {
                 HStack(spacing: Space.s) {
                     Picker("Position on the display", selection: preferences.hudPosition) { ForEach(HUDPosition.allCases) { Text($0.title).tag($0) } }.labelsHidden().fixedSize()
-                    Button("Show") { model.hud.show(.level(symbol: "speaker.wave.2.fill", title: "Volume", value: 0.6)) }
+                    Button("Show") { model.hud.show(.level(symbol: "speaker.wave.2.fill", title: "Volume", value: 0.6)) }.disabled(!model.preferences.showsHUD)
                 }
             }
             Hairline()

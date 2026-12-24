@@ -79,7 +79,13 @@ struct ProfilesView: View {
 
     private func add(_ template: ProfileTemplate) {
         let profile = template.profile(for: model.services.installedApps.all.map(\.bundleID))
-        model.edit("Add \(template.name) Profile") { $0.profiles.append(profile) }
+        model.edit("Add \(template.name) Profile") { setup in
+            // Apps that already have a profile keep it.
+            let taken = Set(setup.profiles.flatMap(\.bundleIDs).map { $0.lowercased() })
+            var new = profile
+            new.bundleIDs.removeAll { taken.contains($0.lowercased()) }
+            setup.profiles.append(new)
+        }
         selection = profile.id
     }
 
@@ -157,7 +163,7 @@ private struct ProfileDetail: View {
                             .popover(isPresented: $addsApp, arrowEdge: .bottom) {
                                 AppList(apps: model.services.installedApps, selected: Set(profile.bundleIDs)) { id in
                                     addsApp = false
-                                    if !profile.bundleIDs.contains(id) { change("Add App") { $0.bundleIDs.append(id) } }
+                                    model.edit("Add App") { $0.assign(id, to: profile.id) }
                                 }
                                 .frame(width: 280, height: 360)
                             }

@@ -9,6 +9,8 @@
 - **Netflix and Prime Video** break when a script moves their video, so TouchDeck presses the arrow keys there.
 - **A tap in a zone also clicks** when "Tap to click" is on and Accessibility is not allowed. The Studio says so where it applies.
 - **Do Not Disturb** works only if you give it a shortcut in System Settings, Keyboard. macOS offers apps no direct way.
+- **Clipboard history** opens the one built into Spotlight, which came with macOS 26. TouchDeck keeps no history of its own, because macOS has no way to follow the
+  clipboard without checking it all the time.
 - **macOS 27.3 and later** no longer show a prompt for Accessibility: you add TouchDeck with + yourself. If you allow only some apps, TouchDeck reports
   "Some apps only", because shortcuts would work in some places and not in others.
 
@@ -24,4 +26,5 @@
 - The bottom edge plays and pauses with a **double** tap. Thumbs rest there, and a single tap would fire by accident. Trackpad Studio changes it in two clicks.
 - The shortcut strip starts switched off, because it presses keys and needs Accessibility.
 - Lock in the strip needs a hold, not a tap.
+- Shortcuts are not sent while TouchDeck itself is in front. Otherwise trying "Undo" would undo your setup.
 - A plain slide in a zone away from the edges is easily mistaken for pointing. The Studio warns about it.

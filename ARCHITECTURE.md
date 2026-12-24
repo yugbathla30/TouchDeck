@@ -29,7 +29,8 @@ Decisions worth knowing:
 - **Ordinary pointing never reaches the main thread.** A touch is judged where its first finger lands. Outside every zone it is ignored until
   all fingers lift, at the cost of one comparison per frame.
 - **The engine is a struct with no clock.** It is given time with each frame and says when it next needs waking (`nextDeadline`) for a hold or a
-  pending tap. The runtime sets one timer for that moment. Nothing polls.
+  pending tap. The runtime sets one timer for that moment. Nothing polls while the trackpad is untouched, with one exception: while the click filter is
+  installed it checks once a minute that TouchDeck still has access, because a filter without access can hold up all input.
 - **Distances are millimetres.** The pad reports its own size, so a 3 mm slide is 3 mm on every Mac.
 - **One coordinate system.** 0 to 1 from the top left, as on screen. The provider flips Apple's bottom-left origin at the border.
 
@@ -82,7 +83,8 @@ Each is loaded by name when first needed, checked, and kept in one file. If a sy
 ## Storage
 
 `ConfigurationStore` writes readable JSON atomically and keeps the previous version. A damaged file is set aside, the backup is used, and the Overview says
-so. Approvals for commands, shortcuts and links live in a separate file, so they never travel with an export.
+so. A file from a newer version is set aside untouched. Approvals for commands, shortcuts, links and projects are kept as fingerprints in the app's preferences, so they never
+travel with an export.
 
 ## Threads
 
@@ -99,4 +101,5 @@ so. Approvals for commands, shortcuts and links live in a separate file, so they
   background utility small.
 - **`NSStatusItem` with a plain menu.** Built when opened, native in every way, free while closed.
 - **Swift 6 language mode everywhere**, with a Swift 5 fallback in the build script for future SDKs whose annotations are stricter.
+- **TouchDeck keeps macOS from napping it** while it is on. Otherwise a hold or a double tap could be recognised late once its window is closed. The Mac itself may still sleep.
 - **No plugin loading.** Third-party code inside an app that holds Accessibility would be a poor trade. Shell commands and Shortcuts are the way to extend it.

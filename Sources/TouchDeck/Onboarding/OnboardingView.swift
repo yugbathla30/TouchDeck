@@ -32,6 +32,7 @@ struct OnboardingView: View {
             .padding(.horizontal, Space.xl)
             .padding(.vertical, Space.l)
         }
+        .environment(model)
         .frame(width: 660, height: 560)
     }
 
@@ -46,7 +47,7 @@ struct OnboardingView: View {
         VStack(spacing: Space.xl) {
             heading("The edges of your trackpad become controls",
                     "Slide a finger along an edge to change brightness, volume or what is playing. The rest of the trackpad works as it always has.")
-            LabelledTrackpad(model: model, zones: model.configuration.zones(in: nil).filter { $0.zone.isEnabled }, padWidth: 330)
+            LabelledTrackpad(model: model, zones: model.configuration.zones(in: nil).filter { $0.zone.isEnabled }, padWidth: 330, opensStudio: false)
         }
         .padding(.horizontal, Space.xl)
         .padding(.top, Space.xl)
@@ -65,7 +66,7 @@ struct OnboardingView: View {
                 Hairline()
                 choice("Bottom edge: scrub media", "Slide left or right in Spotify, Music, QuickTime Player, Safari or Chrome. macOS asks once for each app.", [.bottomEdge])
                 Hairline()
-                choice("Top edge: shortcut strip", "Four places to tap: screenshot, Mission Control, Spotlight and lock. Needs Accessibility, because TouchDeck presses the shortcuts for you.", (1...Defaults.stripCells).map { .strip($0) })
+                choice("Top edge: shortcut strip", "Tap for a screenshot, Mission Control or Spotlight, hold to lock. Needs Accessibility, because TouchDeck presses the shortcuts for you.", (1...Defaults.stripCells).map { .strip($0) })
                 Hairline()
                 if stripIsOn, model.services.permissions.status(for: .accessibility) != .granted { PermissionRow(model: model, permission: .accessibility) }
             }
@@ -102,7 +103,7 @@ struct OnboardingView: View {
                     Toggle("Open TouchDeck at login", isOn: Binding(get: { model.services.loginItem.isEnabled }, set: { model.services.loginItem.setEnabled($0) })).labelsHidden().toggleStyle(.switch)
                 }
                 Hairline()
-                Row("Rest your finger, then slide", detail: "Any slide runs at a quarter of its speed when your finger rests first. Good for fine changes.") { SymbolTile(symbol: "tortoise") }
+                Row("Rest your finger, then slide", detail: "Brightness, volume and scrubbing run at a quarter of their speed when your finger rests first.") { SymbolTile(symbol: "tortoise") }
                 Hairline()
                 Row("Hold Option on the left edge", detail: "Changes the keyboard light instead of the display.") { SymbolTile(symbol: "option") }
                 Hairline()
@@ -127,9 +128,11 @@ private struct TryItStep: View {
 
     private var tasks: [Task] {
         let on = Set(model.configuration.everywhere.filter(\.isEnabled).map(\.id))
-        return [Task(id: .leftEdge, title: "Slide up and down the left edge"), Task(id: .rightEdge, title: "Slide up and down the right edge"),
-                Task(id: .bottomEdge, title: "Slide along the bottom edge")].filter { on.contains($0.id) }
+        let edges = [Task(id: .leftEdge, title: "Slide up and down the left edge"), Task(id: .rightEdge, title: "Slide up and down the right edge"),
+                     Task(id: .bottomEdge, title: "Slide along the bottom edge")].filter { on.contains($0.id) }
+        return edges + (on.contains { $0.hasPrefix("strip.") } ? [Task(id: Self.strip, title: "Tap a place on the top edge")] : [])
     }
+    private static let strip = "strip"
 
     var body: some View {
         VStack(spacing: Space.l) {
@@ -156,9 +159,16 @@ private struct TryItStep: View {
             Spacer(minLength: 0)
         }
         .padding(.top, Space.xl)
-        .onAppear { model.previewsEditedProfile = true; model.beginLive() }
-        .onDisappear { model.previewsEditedProfile = false; model.endLive() }
-        .onChange(of: model.live.verdict) { _, verdict in if case .active(let id, _) = verdict { lastZone = id } }
+        .onAppear { model.startLooking(.introduction) }
+        .onDisappear { model.stopLooking(.introduction) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.stopLooking(.introduction) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.startLooking(.introduction) }
+        .onChange(of: model.live.verdict) { _, verdict in
+            guard case .active(let id, _) = verdict else { return }
+            lastZone = id
+            // Places on the strip open something instead of reporting a level.
+            if id.hasPrefix("strip.") { done.insert(Self.strip) }
+        }
         .onChange(of: model.lastFeedback) { _, feedback in record(feedback) }
     }
 

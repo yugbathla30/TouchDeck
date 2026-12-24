@@ -412,6 +412,14 @@ private typealias Spot = Rig.Spot
         #expect(rig.ended.count == 2 && !rig.engine.ownsClick(at: rig.time + 0.02), "after a real slide, a click comes from a mouse")
     }
 
+    @Test func aTouchLeftToMacOSTakesItsClickWithIt() {
+        var rig = Rig([.left])
+        rig.slide(from: Spot(5, 60), to: Spot(5, 45), seconds: 0.2)
+        rig.wait(0.1)
+        rig.tap(Spot(60, 40))
+        #expect(!rig.engine.ownsClick(at: rig.time + 0.01), "this click belongs to the tap in the middle, not to the slide before it")
+    }
+
     @Test func aTapInProgressIsKnownToBePossible() {
         var rig = Rig([cell, .left])
         rig.rest(at: Spot(15, 5), seconds: 0.05)
