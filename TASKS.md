@@ -3,7 +3,7 @@
 `x` done. `Mac` needs the real MacBook Air, and is not called done until it has run there.
 
 ## Phase 1. Reconnaissance
-- [x] Research competitors, trackpad input and system integrations: `RESEARCH.md`
+- [x] Research trackpad input and system integrations
 - [x] Cross-compile for macOS from Linux
 
 ## Phase 2. Architecture

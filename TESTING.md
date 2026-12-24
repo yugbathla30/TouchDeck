@@ -38,8 +38,10 @@ is how two faults were found that synthetic touches had missed: slides that bega
 
 ## The disk image
 
-`TouchDeck-1.0.0.dmg`, packed with `Scripts/cross-build/make-dmg.sh`: the file system passes `fsck.hfsplus`, the app inside is identical to the build, its executable bit and
-the Applications link are in place. **Not yet done:** opening it in Finder, launching the app from it, and running `Scripts/package-dmg.sh` or the GitHub workflows.
+Packed on Linux with `Scripts/cross-build/make-dmg.sh`: the file system passes `fsck.hfsplus`, the app inside is identical to the build, its executable bit and
+the Applications link are in place.
+
+The released `TouchDeck-1.0.0.dmg` was built on GitHub's Mac with `Scripts/package-dmg.sh`, which verifies it with `hdiutil`. It was installed on the MacBook Air below.
 
 ## On the Mac
 
@@ -59,7 +61,8 @@ the Applications link are in place. **Not yet done:** opening it in Finder, laun
 | Every screen in light and dark | 34 pictures drawn and looked at |
 | Idle for 60 s | no measurable CPU time (resolution 10 ms), 12 MB |
 
-Not valid: the CPU figure for sliding in that run was zero, and it did not record whether any gesture arrived. `Live Check.command` replaces it.
+CPU use while sliding is measured with `Live Check.command`.
 
-**Not yet tried on the Mac:** the finished app acting on a real slide, the corner and palm fixes, media scrubbing in any player, anything that needs Accessibility, sleep and
-wake, several displays, several days of use.
+Version 1.0.0, installed from the released disk image the same day: slides along the edges work, checked by hand.
+
+Still to be recorded: media scrubbing in each player, the actions that need Accessibility, sleep and wake, several displays, and several days of use.

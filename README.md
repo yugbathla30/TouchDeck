@@ -1,68 +1,490 @@
-# TouchDeck
+<div align="center">
 
-A Mac menu bar app that turns the edges, corners and any other part of your trackpad into controls.
+<!-- Demo recording: docs/CAPTURES.md, number 1. When docs/assets/demo.gif exists, put it under the banner:
+<img src="docs/assets/demo.gif" width="860" alt="A finger slides up the left edge of a MacBook trackpad and the display gets brighter">
+-->
 
-- **Left edge:** slide for display brightness, or for the keyboard light with ⌥.
-- **Right edge:** slide for volume, double tap to mute.
-- **Bottom edge:** slide to move through a song or video, double tap to play or pause.
-- **Top edge:** tap for a screenshot, Mission Control or Spotlight, hold to lock. Off until you switch it on.
-- **Anywhere else:** draw your own zone.
+<img src="docs/assets/banner.svg" width="100%" alt="TouchDeck: your trackpad has edges, put them to work. A finger slides up the left edge of a trackpad and a brightness level follows it.">
 
-Brightness, volume and the keyboard light work without granting any permission. TouchDeck asks for access only when you switch on something
-that needs it, and it says why.
+### Turn any part of your MacBook trackpad into a control.
 
-Needs macOS 14 or later on Apple silicon.
+[![Latest release](https://img.shields.io/github/v/release/yugbathla30/TouchDeck?label=download&color=E8890C)](https://github.com/yugbathla30/TouchDeck/releases/latest)
+[![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-1E1F22?logo=apple)](#install)
+[![Apple silicon](https://img.shields.io/badge/Mac-Apple%20silicon-1E1F22)](#install)
+[![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](#build-from-source)
+[![CI](https://github.com/yugbathla30/TouchDeck/actions/workflows/ci.yml/badge.svg)](https://github.com/yugbathla30/TouchDeck/actions/workflows/ci.yml)
+[![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-5B5E66)](LICENSE)
 
+**[Download for Mac](https://github.com/yugbathla30/TouchDeck/releases/latest)** ·
+[Features](#features) ·
+[Install](#install) ·
+[Permissions](#permissions) ·
+[How it reads your fingers](#how-it-reads-your-fingers) ·
+[Architecture](#architecture) ·
+[Build](#build-from-source) ·
+[Troubleshooting](#troubleshooting)
+
+</div>
+
+---
+
+TouchDeck is a native macOS menu bar app that gives your trackpad a second job. Slide along the left edge and the display gets brighter. Slide along the right and the
+volume follows. Draw a zone of your own, give it an action, and it is there in every app, without a key to remember and without moving the pointer.
+
+- **Zones where you want them.** Draw a control anywhere on the pad, at the size that suits your hand. Not only the four edges.
+- **Works the moment you open it.** Brightness, volume, mute and the keyboard light need no permission at all.
+- **Follows your finger.** Levels move with every millimetre, and the pointer stays exactly where you left it.
+- **Knows the app in front.** An edge can zoom in your editor, scrub in your browser and scroll in your terminal.
+- **Stays on your Mac.** No account, no analytics, no network requests of its own.
+
+<p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-dark.png">
-  <img src="docs/images/studio-light.png" alt="Trackpad Studio with the left edge selected and its gestures beside it">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/studio-dark.png">
+  <img src="docs/assets/studio-light.png" alt="Trackpad Studio: a drawing of the trackpad with the left edge selected, and its gestures, sensitivity and acceleration beside it">
 </picture>
+<br><br>
+<sub>Trackpad Studio. Click a zone to change it, drag to move it, or drag on empty glass to draw a new one.</sub>
+</p>
+
+## Features
+
+### Ready from the first minute
+
+![The default zones on a trackpad, drawn to scale, with one custom zone](docs/assets/zones.svg)
+
+| Where | Gesture | What it does |
+|---|---|---|
+| Left edge | Slide | Display brightness |
+| | Hold <kbd>⌥</kbd> and slide | Keyboard light |
+| Right edge | Slide | Volume |
+| | Double tap | Mute |
+| Bottom edge | Slide | Scrub the song or video that is playing |
+| | Double tap | Play or pause |
+| | Hold <kbd>⌥</kbd> and slide | Next or previous track |
+| Top strip | Tap a cell, or hold for Lock | Screenshot, Mission Control, Spotlight, Lock. Switch it on when you want it |
+
+**Rest your finger before you slide** and brightness, volume and scrubbing run at a quarter of their speed, for the last few percent or the exact second.
+
+### Gestures
+
+| Gesture | Behaviour |
+|---|---|
+| Slide up and down, or left and right | The action follows your finger |
+| Rest, then slide | The same, four times finer, or an action of its own |
+| Swipe up, down, left or right | One action per swipe |
+| Tap, double tap, hold | One action |
+
+Every gesture works with one or two fingers and with any combination of <kbd>fn</kbd> <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>⌘</kbd>, so a single zone can hold many controls.
+
+### Trackpad Studio
+
+- Draw, move and resize zones on a picture of your own trackpad, with snapping. Add the top strip or four corners in one click.
+- Tune each zone: sensitivity from 0.25× to 3×, acceleration, dead zone, direction, and the lowest and highest level a slide may reach.
+- **Test** shows your fingers live and says why a touch was left alone.
+- Every change can be undone.
+
+<!-- Zone drawing recording: docs/CAPTURES.md, number 2. When docs/assets/draw-a-zone.gif exists, uncomment:
+<p align="center"><img src="docs/assets/draw-a-zone.gif" width="760" alt="Dragging on the empty middle of the trackpad picture draws a new zone, which then gets an action"></p>
+-->
+
+### 49 actions
+
+| Group | Actions |
+|---|---|
+| **System** | Display brightness, keyboard light, volume, a fixed brightness or volume, mute, lock, display off, sleep, Do Not Disturb, Spotlight, emoji, System Settings |
+| **Media** | Scrub, play or pause, next and previous, skip by seconds, playback speed |
+| **Screenshots** | Area, display, front window, the macOS capture bar, screen recording |
+| **Windows and spaces** | Mission Control, windows of the app, desktop, move between spaces, app switcher, minimise, fill, left and right half |
+| **Apps and text** | Any keyboard shortcut or two-part shortcut, a shortcut for each direction, undo and redo, zoom, tabs, scrolling, open an app or link, paste text, clipboard history, your own shortcuts from the Shortcuts app |
+| **Developer** | A terminal in any folder, a project in your editor, any shell command |
+
+<details>
+<summary><b>What scrubbing can do in each player</b></summary>
+<br>
+
+| Player | Slide along the edge | Allow once |
+|---|---|---|
+| Spotify, Music, TV, QuickTime Player, VLC | Moves to the exact position | Automation |
+| Safari, Chrome, Brave, Edge, Arc | Moves the video in the page | Automation, and "Allow JavaScript from Apple Events" in the browser |
+| Netflix and other players that hold their position | Steps with the arrow keys | Accessibility |
+
+In Safari the browser setting is under Settings, Developer. In Chrome and its relatives it is under View, Developer.
+
+</details>
+
+### Profiles for your apps
+
+A profile changes zones while a certain app is in front. It stores only what differs, so moving an edge once moves it everywhere. Five are ready to add:
+
+| Profile | For | What changes |
+|---|---|---|
+| **Browsers** | Safari, Chrome, Arc, Brave, Edge, Firefox | Tabs, reopen tab and screenshot along the top, new tab in the corner |
+| **VS Code** | VS Code, VS Code Insiders, Cursor | Zoom left, scroll right, Save, Format, Terminal and Commands along the top, run tests in the corner |
+| **Terminal** | Terminal, iTerm2, Ghostty, Warp | Scrollback on the right, tabs along the top, a command you type often |
+| **Figma** | Figma | Zoom left, scroll right, undo and redo at the bottom, tools along the top |
+| **Video editors** | Final Cut Pro, iMovie, Premiere Pro, DaVinci Resolve | Frames at the bottom, zoom left, J K L playback on the right |
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/profile-dark.png">
+  <img src="docs/assets/profile-light.png" alt="The VS Code profile in Trackpad Studio: zoom on the left edge, scrolling on the right, and Save, Format, Terminal and Commands along the top">
+</picture>
+<br><br>
+<sub>The VS Code profile. Everything you did not change keeps following your main setup.</sub>
+</p>
+
+<details>
+<summary><b>More of the app</b></summary>
+<br>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/actions-dark.png">
+  <img src="docs/assets/actions-light.png" alt="The Actions page: the list of actions on the left, and on the right what display brightness works with and which zone uses it">
+</picture>
+<br><br>
+<sub>Every action, what it works with, and which zones use it.</sub>
+</p>
+
+<!-- Feedback panel picture: docs/CAPTURES.md, number 3. When docs/assets/hud.png exists, uncomment:
+<p align="center"><img src="docs/assets/hud.png" width="420" alt="The small on-screen panel showing brightness at 62 percent"></p>
+-->
+<!-- Settings picture: docs/CAPTURES.md, number 4. When docs/assets/settings.png exists, uncomment:
+<p align="center"><img src="docs/assets/settings.png" width="760" alt="TouchDeck settings: recognition speed, palms, overlapping zones and feedback"></p>
+-->
+
+</details>
 
 ## Install
 
-1. Download the disk image from the Releases page, open it, and drag TouchDeck to Applications.
-2. Open TouchDeck. The build is not notarised by Apple, so the first time macOS stops it. Go to System Settings, Privacy & Security, and choose **Open Anyway**.
-3. The introduction shows the edges and lets you try them. There is nothing to configure.
+![Setup in four steps: open the disk image, drag to Applications, choose Open Anyway, slide](docs/assets/setup.svg)
 
-`BUILD_AND_INSTALL.md` covers building it yourself, removing it, and making a release.
+1. **[Download the latest disk image](https://github.com/yugbathla30/TouchDeck/releases/latest)** and open it.
+2. **Drag TouchDeck to Applications.**
+3. **Open TouchDeck.** The first time, macOS blocks it, as it does every app that is not notarised by Apple. Go to System Settings, Privacy & Security, scroll to the message
+   about TouchDeck and choose **Open Anyway**. You do this once.
+4. **Slide along an edge.** A four-step introduction shows the edges, lets you choose which to switch on, and ticks them off as you try them.
 
-## Using it
+<!-- Gatekeeper picture: docs/CAPTURES.md, number 5. When docs/assets/open-anyway.png exists, uncomment:
+<p align="center"><img src="docs/assets/open-anyway.png" width="620" alt="System Settings, Privacy and Security, with the Open Anyway button beside TouchDeck"></p>
+-->
 
-- **Rest your finger, then slide,** and brightness, volume, scrubbing and scrolling run at a quarter of their speed.
-- The pointer stays where it was while a zone is in use. Two-finger scrolling, clicking and pinching are left alone.
-- **Trackpad Studio** shows your trackpad at its real proportions. Click a zone to change it, drag to move it, pull a handle to resize it, or drag
-  on empty glass to draw a new one. **Test** shows your fingers live and says why a touch was ignored.
-- **App Profiles** change zones while a certain app is in front. A profile stores only what differs, so moving the left edge moves it everywhere.
-  There are ready-made ones for browsers, VS Code, Figma, terminals and video editors.
-- Your setup is one readable file. Export it from Settings, or from the File menu.
+TouchDeck then lives in the menu bar, where you can pause it, change an edge or open the Studio. **You need** macOS 14 or later and a Mac with Apple silicon.
 
-## What it can do
+<details>
+<summary><b>Check the download, or remove TouchDeck</b></summary>
+<br>
 
-49 actions: brightness, volume, mute, keyboard light, lock, sleep, Spotlight, emoji, media control and scrubbing, screenshots and screen recording, Mission
-Control, spaces, window snapping, keyboard shortcuts, undo and redo, zoom, tabs, scrolling, apps, links, text, your own shortcuts from the Shortcuts app, and
-shell commands.
+Download the `.sha256` file from the same release into the same folder, then:
 
-Media scrubbing works by talking to each player. Nothing on a Mac can seek every video in every app, and TouchDeck does not pretend to:
+```sh
+cd ~/Downloads && shasum -a 256 -c TouchDeck-*.dmg.sha256
+```
 
-| Player | Position and seeking | Needs |
-|---|---|---|
-| Spotify, Music, QuickTime Player, VLC | yes | Automation, asked once per app |
-| Safari, Chrome, Brave, Edge, Arc | yes, in the page's video | Automation, and "Allow JavaScript from Apple Events" in the browser |
-| IINA, Prime Video, Netflix | steps with the arrow keys | Accessibility |
-| Others | play, pause and skip; position if macOS shares it | nothing |
+To remove TouchDeck, switch off "Open at login" in its Settings, quit it and delete the app. Its settings go with:
 
-## The documents
+```sh
+rm -r ~/Library/Application\ Support/TouchDeck
+defaults delete com.yug.TouchDeck
+```
 
-| File | Holds |
+</details>
+
+## Permissions
+
+TouchDeck asks for nothing when it starts. A permission comes up only when you choose something that needs it, and the app says what for.
+
+| Permission | What it unlocks |
 |---|---|
-| `BUILD_AND_INSTALL.md` | installing, building, signing, distribution |
-| `RESEARCH.md` | competing apps, what the trackpad and macOS allow, how each action works |
-| `ARCHITECTURE.md` | components, module boundaries, data flow, dependencies and packaging, with diagrams |
-| `TESTING.md` | what was tested, where, and what was not |
-| `KNOWN_LIMITATIONS.md` | what does not work, or only sometimes |
-| `PRIVACY.md` | what TouchDeck reads and saves |
+| **None** | Reading the trackpad, brightness, keyboard light, volume, mute, lock, sleep, Mission Control, opening apps and links, Shortcuts, shell commands, haptic ticks, holding the pointer still |
+| **Accessibility** | Keyboard shortcuts, scrolling, window moves, tabs, zoom, undo, pasting text, Spotlight, and keeping a zone tap from also clicking |
+| **Automation**, once per player | Reading and moving the position in Spotify, Music, Safari and the other players above |
+| **Screen Recording** | A picture of the front window, and recording the display |
 
-## If you mainly want edge sliders
+Input Monitoring is never used. TouchDeck asks macOS how long ago a key was pressed, and never learns which one.
 
-[Kinara](https://github.com/0x1p0/kinara) is free, open source and more mature at edges and corners, with an audio mixer and clipboard history.
-[BetterTouchTool](https://folivora.ai) does far more automation. TouchDeck is for zones you place yourself, and for working before you grant anything.
+<!-- Permissions picture: docs/CAPTURES.md, number 6. When docs/assets/permissions.png exists, uncomment:
+<p align="center"><img src="docs/assets/permissions.png" width="760" alt="The permissions section of TouchDeck settings, each with its reason and its state"></p>
+-->
+
+**To allow Accessibility:** choose an action that needs it, press **Allow** in TouchDeck, and switch TouchDeck on in System Settings, Privacy & Security, Accessibility. On macOS
+27.3 and later, add TouchDeck there with **+** and allow it for all apps.
+
+## How it reads your fingers
+
+TouchDeck works from raw finger contacts, the way the trackpad itself sees them, and not from pointer movement. That is why it can tell an edge slide from pointing, and a
+fingertip from a palm.
+
+```mermaid
+flowchart TB
+    pad([Trackpad]) -->|"about 125 frames a second"| read["Read, check and map<br/>position from 0 to 1, size in mm"]
+    read --> palm[Palm filter]
+    palm --> hit{In a zone?}
+    hit -- no --> mac([Left to macOS])
+    hit -- yes --> judge{"Slide, swipe,<br/>tap or hold?"}
+    keys["Time since the last key and click,<br/>modifier keys held"] --> judge
+    judge -- none of these --> mac
+    judge -- yes --> shape["Dead zone, acceleration, sensitivity"]
+    shape --> act([Brightness, volume, media, keys])
+    shape --> hud([On-screen panel and haptic tick])
+```
+
+### Inputs
+
+| Source | What TouchDeck takes from it | API |
+|---|---|---|
+| Trackpad contacts | For each finger: identity, state, position, and the long and short axis of its footprint in millimetres | `MultitouchSupport` |
+| Trackpad size | Real width and height, so distances are millimetres on every Mac | `MTDeviceGetSensorSurfaceDimensions` |
+| Keyboard and clicks | Seconds since the last one, and which modifier keys are held | `CGEventSource` |
+| App in front | Its identifier, to choose the profile | `NSWorkspace` |
+| Trackpads, sleep, user switching | When to stop and start listening | `IOKit`, `NSWorkspace` |
+| Clicks and scrolling, only if a zone needs it and Accessibility is allowed | Whether macOS made this click from a tap TouchDeck used | `CGEventTap` |
+
+Force, sound and camera play no part. Finger data stays in memory while a touch is judged and is then dropped. See [PRIVACY.md](PRIVACY.md).
+
+### From contact to action
+
+1. **Read and check.** Frames arrive on the system's own thread. Each record is checked for a valid state and position. If records stop making sense, TouchDeck stops acting on them.
+2. **Map.** Positions run from 0 to 1 from the top left corner, and the pad's real size turns them into millimetres. A 3 mm slide is 3 mm everywhere.
+3. **Filter palms.** A contact is a palm when it is 11 mm wide, 17 mm long at rest, or both long and wide. A palm stays a palm until it lifts.
+4. **Find the zone.** A touch is judged once, by where its first finger lands. Outside every zone it belongs to macOS until all fingers lift. Where zones overlap, the smaller one goes first.
+5. **Decide.** Direction, distance, time, fingers and keys pick the gesture. In a corner the direction decides: up is the side edge, across is the bottom edge.
+6. **Shape.** Dead zone, acceleration and sensitivity turn millimetres into change. One slide of 70 mm covers a full range at the normal setting.
+7. **Act.** The action runs, the pointer goes back to where it was, and the panel and a haptic tick confirm it.
+
+<details>
+<summary><b>Thresholds</b></summary>
+<br>
+
+| Decision | Default | In Settings |
+|---|---|---|
+| A slide begins | 3 mm along the zone, at least 1.6 times as far along as across | 1.5 to 8 mm, 1 to 3 times |
+| Tap | At most 350 ms and 2.4 mm | 150 to 400 ms, 1 to 4 mm |
+| Double tap | At most 280 ms between the two | 150 to 500 ms |
+| Hold | 420 ms | 250 to 1,000 ms |
+| Swipe | 10 mm | 6 to 25 mm |
+| Speed after resting first | 25% | 10 to 60% |
+| Pause after typing | 400 ms | 0 to 1,000 ms |
+| Time between two gestures in a zone | 120 ms | 0 to 600 ms |
+| Palm width | 11 mm | 10.5 to 18 mm |
+| Edges reach into a corner | 14 mm | fixed |
+
+**Quickly**, **Balanced** and **Carefully** in Settings set the first row for you: 2, 3 or 5 mm.
+
+</details>
+
+<details>
+<summary><b>Smoothing and debouncing</b></summary>
+<br>
+
+![Acceleration curves: Even is flat, Gentle runs from 0.6 to 1.6 times, Strong from 0.35 to 2.4 times, and all meet at 60 mm per second](docs/assets/curves.svg)
+
+- **Speed** is smoothed over 30 ms, which hides sensor jitter without lagging behind the finger. Acceleration depends on speed alone.
+- **Movement** is saved up until it reaches 0.08 mm, so a resting finger sends nothing.
+- **Impossible jumps** end the gesture: a step of more than 15 mm from one frame to the next, or a finger that comes back elsewhere after 250 ms of silence.
+- **A second contact** gets 50 ms to show whether it is a palm or a finger. Fingers of one gesture may land up to 100 ms apart.
+- **Writes** to the display, keyboard light and sound output are limited to 60 a second. The newest value always wins, so a slow output never holds up your finger.
+- **Haptic ticks** come at every tenth of the range, at both ends, and never closer than 50 ms apart in between.
+
+</details>
+
+<details>
+<summary><b>When something is missing</b></summary>
+<br>
+
+| Situation | What happens |
+|---|---|
+| The system framework cannot be read | TouchDeck falls back to AppKit touches, which reach its own window, so the Studio still shows your fingers |
+| The Mac sleeps, or a trackpad is connected or removed | Listening stops cleanly and resumes, with retries for half a minute |
+| Another user is switched in | TouchDeck stops until you are back |
+| No frame for a second during a slide | The pointer is let go |
+| Accessibility is withdrawn | The click filter removes itself right away, so input is never held up |
+| An action is unavailable | The panel says why in a sentence |
+
+</details>
+
+### Built to disappear
+
+Nothing polls the trackpad. While your hands are off the trackpad there is no work to do, and ordinary pointing costs one check per frame and never reaches the main thread.
+
+| Measured on a MacBook Air (M4), macOS 26.6 | |
+|---|---|
+| Trackpad frames | one every 8 ms |
+| Pointer drift during a slide | at most 1 point |
+| Processor time while idle for a minute | below what macOS can report (10 ms) |
+| Memory in the menu bar | 12 MB |
+| Download | 1.5 MB |
+
+## Architecture
+
+Four modules, one direction, no third-party packages. The engine that recognises gestures is a plain value with no clock and no Apple interface code, so 145 tests can drive
+it frame by frame, including touches recorded on a real trackpad.
+
+```mermaid
+flowchart TB
+    subgraph app["TouchDeck: the app"]
+        ui["Studio, Actions, Profiles, Settings<br/>SwiftUI in AppKit windows"]
+        model[AppModel]
+        hud[On-screen panel]
+        ui <--> model --> hud
+    end
+    subgraph system["TouchDeckSystem: everything that talks to macOS"]
+        input["Trackpad input<br/>GestureRuntime, PointerHold, ClickGuard"]
+        services["Display, sound, media, keys,<br/>windows, permissions"]
+    end
+    subgraph core["TouchDeckCore: no Apple interface code"]
+        engine[GestureEngine]
+        runner[ActionRunner and registry]
+        store[Setup and profiles]
+    end
+    model --> input --> engine
+    model --> runner --> services
+    model --> store
+    store --> file[("Setup.json")]
+```
+
+What happens between a finger and the display:
+
+```mermaid
+sequenceDiagram
+    participant F as Finger
+    participant I as Trackpad input
+    participant E as GestureEngine
+    participant R as ActionRunner
+    participant B as Brightness
+    F->>I: lands on the left edge
+    I->>E: frame
+    E-->>I: considering
+    F->>I: moves 3 mm up
+    I->>E: frame
+    E-->>I: slide began
+    Note over I: pointer held
+    loop every frame
+        I->>E: frame
+        E->>R: moved, in mm
+        R->>B: new level
+        B-->>F: panel and haptic tick
+    end
+    F->>I: lifts
+    E-->>I: slide ended
+    Note over I: pointer let go
+```
+
+- **Setup** is one readable JSON file, saved atomically with the previous version beside it. Damaged files are set aside and the backup takes over.
+- **Imported setups** cannot run a command, shortcut or link until you approve exactly that one.
+- **Releases** are built, tested and packed by GitHub Actions, straight from the source in this repository.
+
+[ARCHITECTURE.md](ARCHITECTURE.md) has the full specification: components, boundaries, state machine, threads, system interfaces and the packaging pipeline.
+
+## Everyday use
+
+| To do this | Go here |
+|---|---|
+| Change what an edge does | Menu bar icon, Trackpad Studio, click the edge |
+| Make a new control | Trackpad Studio, drag on empty glass, then **Add** a gesture |
+| Give one app its own zones | App Profiles, **Add App**, then **Edit Zones** |
+| Make slides react sooner or later | Settings, Trackpad, Recognise slides |
+| Move or hide the on-screen panel | Settings, Feedback |
+| Take your setup to another Mac | Settings, Setup file, **Export**. It is a `.touchdeck` file you can open anywhere |
+| Pause everything | Menu bar icon, **Turn TouchDeck Off** |
+
+## Build from source
+
+You need a Mac with Apple silicon and Xcode 16 or later, or its command line tools.
+
+```sh
+git clone https://github.com/yugbathla30/TouchDeck.git
+cd TouchDeck
+Scripts/build-app.sh             # build/TouchDeck.app
+Scripts/build-app.sh --install   # build, copy to ~/Applications and open
+swift test                       # unit tests
+Scripts/package-dmg.sh           # dist/TouchDeck-<version>.dmg and its checksum
+```
+
+[BUILD_AND_INSTALL.md](BUILD_AND_INSTALL.md) covers signing, notarisation and releases. [TESTING.md](TESTING.md) covers the checks, including `Live Check.command`, which measures
+the app while you use it.
+
+## Troubleshooting
+
+<details>
+<summary><b>macOS will not open the app</b></summary>
+<br>
+
+Open it once and close the message. Then go to System Settings, Privacy & Security, scroll down and choose **Open Anyway**. The button stays for about an hour after you tried to open the
+app, so open it again if the button is gone.
+
+</details>
+
+<details>
+<summary><b>A slide does nothing</b></summary>
+<br>
+
+1. Look at the menu bar icon: TouchDeck may be off, or the app in front may have a profile that changes that edge.
+2. Open Trackpad Studio and press **Test**. It shows your finger and says why a touch was left alone.
+3. Start on the zone itself. A finger that drifts in from the middle keeps pointing, on purpose.
+4. Set Settings, Trackpad, Recognise slides to **Quickly**.
+
+</details>
+
+<details>
+<summary><b>Zones react when I do not want them to</b></summary>
+<br>
+
+Set Recognise slides to **Carefully**, make the zone narrower in the Studio, or use a double tap instead of a tap.
+
+</details>
+
+<details>
+<summary><b>A tap in a zone also clicks</b></summary>
+<br>
+
+"Tap to click" is on in macOS. Allow Accessibility, and TouchDeck keeps those clicks to itself.
+
+</details>
+
+<details>
+<summary><b>Scrubbing does not move the video in my browser</b></summary>
+<br>
+
+Switch on "Allow JavaScript from Apple Events": in Safari under Settings, Developer, and in Chrome, Brave, Edge and Arc under View, Developer. Then allow TouchDeck to control the
+browser when macOS asks.
+
+</details>
+
+<details>
+<summary><b>Spotlight or Do Not Disturb is greyed out</b></summary>
+<br>
+
+TouchDeck presses the shortcut macOS has for them. Switch it on in System Settings, Keyboard, Keyboard Shortcuts.
+
+</details>
+
+<details>
+<summary><b>Permissions are gone after I built it myself</b></summary>
+<br>
+
+macOS ties permissions to an app's signature. Create a free Apple Development certificate in Xcode under Settings, Accounts, Manage Certificates, and `build-app.sh` uses it from then on.
+
+</details>
+
+Something else? [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) has the details, and [Issues](https://github.com/yugbathla30/TouchDeck/issues) is open.
+
+## Documents
+
+| | |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, boundaries, data flow, threads and packaging, with diagrams |
+| [BUILD_AND_INSTALL.md](BUILD_AND_INSTALL.md) | Installing, building, signing and releasing |
+| [PRIVACY.md](PRIVACY.md) | What TouchDeck reads and what it saves |
+| [TESTING.md](TESTING.md) | How it is tested, and the results |
+| [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) | Behaviour set by macOS, and design choices |
+
+## License
+
+© 2026 Yug Bathla. All rights reserved. The app is free to download and use on your own Macs, and the source is here to read. [LICENSE](LICENSE) has the terms.
+
+<div align="center"><br>
+
+**[Download TouchDeck](https://github.com/yugbathla30/TouchDeck/releases/latest)**
+
+</div>
