@@ -9,15 +9,15 @@
 ### Turn any part of your MacBook trackpad into a control.
 
 [![Latest release](https://img.shields.io/github/v/release/yugbathla30/TouchDeck?label=download&color=E8890C)](https://github.com/yugbathla30/TouchDeck/releases/latest)
-[![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-1E1F22?logo=apple)](#install)
-[![Apple silicon](https://img.shields.io/badge/Mac-Apple%20silicon-1E1F22)](#install)
+[![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-1E1F22?logo=apple)](#set-up-and-use-touchdeck)
+[![Apple silicon](https://img.shields.io/badge/Mac-Apple%20silicon-1E1F22)](#set-up-and-use-touchdeck)
 [![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](#build-from-source)
 [![CI](https://github.com/yugbathla30/TouchDeck/actions/workflows/ci.yml/badge.svg)](https://github.com/yugbathla30/TouchDeck/actions/workflows/ci.yml)
 [![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-5B5E66)](LICENSE)
 
 **[Download for Mac](https://github.com/yugbathla30/TouchDeck/releases/latest)** ·
+[Set up and use](#set-up-and-use-touchdeck) ·
 [Features](#features) ·
-[Install](#install) ·
 [Permissions](#permissions) ·
 [How it reads your fingers](#how-it-reads-your-fingers) ·
 [Architecture](#architecture) ·
@@ -37,14 +37,107 @@ volume follows. Draw a zone of your own, give it an action, and it is there in e
 - **Knows the app in front.** An edge can zoom in your editor, scrub in your browser and scroll in your terminal.
 - **Stays on your Mac.** No account, no analytics, no network requests of its own.
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/studio-dark.png">
-  <img src="docs/assets/studio-light.png" alt="Trackpad Studio: a drawing of the trackpad with the left edge selected, and its gestures, sensitivity and acceleration beside it">
-</picture>
-<br><br>
-<sub>Trackpad Studio. Click a zone to change it, drag to move it, or drag on empty glass to draw a new one.</sub>
-</p>
+## Set up and use TouchDeck
+
+Five minutes from download to your own zone. You need macOS 14 or later and a Mac with Apple silicon.
+
+### 1. Install it
+
+![Setup in four steps: open the disk image, drag to Applications, choose Open Anyway, slide](docs/assets/setup.svg)
+
+1. **[Download the latest disk image](https://github.com/yugbathla30/TouchDeck/releases/latest)**, the file ending in `.dmg`, and open it.
+2. Drag **TouchDeck** onto **Applications**.
+3. Open TouchDeck from Applications. The first time, macOS blocks it, as it does every app that is not notarised by Apple. Close the message, go to **System Settings, Privacy &
+   Security**, scroll down to the line about TouchDeck and choose **Open Anyway**. You do this once.
+
+<!-- Gatekeeper picture: docs/CAPTURES.md, number 5. When docs/assets/open-anyway.png exists, uncomment:
+<p align="center"><img src="docs/assets/open-anyway.png" width="620" alt="System Settings, Privacy and Security, with the Open Anyway button beside TouchDeck"></p>
+-->
+
+### 2. Choose your edges
+
+A short introduction opens by itself. It shows what each edge does, and then lets you choose. Leave the first three on to start with. Nothing asks for a permission yet.
+
+<table>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/setup-1-dark.png"><img src="docs/assets/setup-1-light.png" alt="Introduction, step 1: a trackpad with display brightness on the left edge, volume on the right and scrub media along the bottom"></picture></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/setup-2-dark.png"><img src="docs/assets/setup-2-light.png" alt="Introduction, step 2: switches for the left, right, bottom and top edge"></picture></td>
+</tr>
+<tr><td align="center"><sub>What each edge does</sub></td><td align="center"><sub>Choose what to switch on</sub></td></tr>
+</table>
+
+### 3. Try your first slides
+
+Put **one finger** on the very edge of the trackpad and slide. A small panel on the screen shows the level.
+
+1. **Left edge,** up and down: the display gets brighter and darker.
+2. **Right edge,** up and down: the volume changes. Tap twice to mute.
+3. **Bottom edge,** left and right: scrubs the song or video that is playing. Tap twice to play or pause. The first time, macOS asks whether TouchDeck may control the player. Choose **Allow**.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/try-dark.png"><img src="docs/assets/try-light.png" width="560" alt="Introduction, step 3: a trackpad with its three edges and a list of slides to try"></picture></p>
+<p align="center"><sub>Each line gets a tick when your slide has worked.</sub></p>
+
+For small changes, **rest your finger for a moment before you slide**. Everything then moves four times slower.
+
+On the last page, switch on **Open TouchDeck at login**. From now on TouchDeck lives in the menu bar at the top of the screen.
+
+### 4. Change what an edge does
+
+Click the TouchDeck icon in the menu bar and choose **Trackpad Studio**.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/studio-dark.png"><img src="docs/assets/studio-light.png" alt="Trackpad Studio: a drawing of the trackpad with the left edge selected, and its gestures, sensitivity and acceleration beside it"></picture></p>
+
+1. **Click a zone** on the trackpad picture. Its gestures appear on the right.
+2. **Click a gesture** to change its trigger, its keys or its action.
+3. **Adjust it** with Sensitivity and Acceleration, or drag the round handles to change its size.
+4. Press **Test** to see your finger live. Changes save themselves, and <kbd>⌘</kbd><kbd>Z</kbd> takes them back.
+
+### 5. Draw a zone of your own
+
+![A zone of your own in three steps: drag on empty glass, add a gesture, choose the action](docs/assets/own-zone.svg)
+
+1. In Trackpad Studio, **drag across an empty part** of the trackpad picture.
+2. On the right, choose **Add** and pick a gesture. **Double tap** is a good one away from the edges, where you also move the pointer.
+3. Click the **Action** button and choose what it should do, for example **Mission Control**.
+4. Tap twice in that spot on your real trackpad.
+
+If an action shows **Allow**, it needs a macOS permission. Press it, switch TouchDeck on in System Settings, and come back. [Permissions](#permissions) says what each one is for.
+
+### 6. Give an app its own controls
+
+Open **App Profiles** and add a ready-made one, such as Browsers or VS Code, or choose **Add App** for any other. **Edit Zones** then opens the Studio for that app only. The profile takes over
+whenever the app is in front.
+
+### Good to know
+
+| To do this | Go here |
+|---|---|
+| Pause everything | Menu bar icon, **Turn TouchDeck Off** |
+| Make slides react sooner or later | Settings, Trackpad, **Recognise slides** |
+| Move or hide the on-screen panel | Settings, Feedback |
+| Take your setup to another Mac | Settings, Setup file, **Export**, then open the `.touchdeck` file there |
+| See the introduction again | Settings, About, **Show the Introduction** |
+
+A slide does nothing, or macOS will not open the app? See [Troubleshooting](#troubleshooting).
+
+<details>
+<summary><b>Check the download, or remove TouchDeck</b></summary>
+<br>
+
+Download the `.sha256` file from the same release into the same folder, then:
+
+```sh
+cd ~/Downloads && shasum -a 256 -c TouchDeck-*.dmg.sha256
+```
+
+To remove TouchDeck, switch off "Open at login" in its Settings, quit it and delete the app. Its settings go with:
+
+```sh
+rm -r ~/Library/Application\ Support/TouchDeck
+defaults delete com.yug.TouchDeck
+```
+
+</details>
 
 ## Features
 
@@ -152,41 +245,6 @@ A profile changes zones while a certain app is in front. It stores only what dif
 <!-- Settings picture: docs/CAPTURES.md, number 4. When docs/assets/settings.png exists, uncomment:
 <p align="center"><img src="docs/assets/settings.png" width="760" alt="TouchDeck settings: recognition speed, palms, overlapping zones and feedback"></p>
 -->
-
-</details>
-
-## Install
-
-![Setup in four steps: open the disk image, drag to Applications, choose Open Anyway, slide](docs/assets/setup.svg)
-
-1. **[Download the latest disk image](https://github.com/yugbathla30/TouchDeck/releases/latest)** and open it.
-2. **Drag TouchDeck to Applications.**
-3. **Open TouchDeck.** The first time, macOS blocks it, as it does every app that is not notarised by Apple. Go to System Settings, Privacy & Security, scroll to the message
-   about TouchDeck and choose **Open Anyway**. You do this once.
-4. **Slide along an edge.** A four-step introduction shows the edges, lets you choose which to switch on, and ticks them off as you try them.
-
-<!-- Gatekeeper picture: docs/CAPTURES.md, number 5. When docs/assets/open-anyway.png exists, uncomment:
-<p align="center"><img src="docs/assets/open-anyway.png" width="620" alt="System Settings, Privacy and Security, with the Open Anyway button beside TouchDeck"></p>
--->
-
-TouchDeck then lives in the menu bar, where you can pause it, change an edge or open the Studio. **You need** macOS 14 or later and a Mac with Apple silicon.
-
-<details>
-<summary><b>Check the download, or remove TouchDeck</b></summary>
-<br>
-
-Download the `.sha256` file from the same release into the same folder, then:
-
-```sh
-cd ~/Downloads && shasum -a 256 -c TouchDeck-*.dmg.sha256
-```
-
-To remove TouchDeck, switch off "Open at login" in its Settings, quit it and delete the app. Its settings go with:
-
-```sh
-rm -r ~/Library/Application\ Support/TouchDeck
-defaults delete com.yug.TouchDeck
-```
 
 </details>
 
@@ -375,18 +433,6 @@ sequenceDiagram
 - **Releases** are built, tested and packed by GitHub Actions, straight from the source in this repository.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) has the full specification: components, boundaries, state machine, threads, system interfaces and the packaging pipeline.
-
-## Everyday use
-
-| To do this | Go here |
-|---|---|
-| Change what an edge does | Menu bar icon, Trackpad Studio, click the edge |
-| Make a new control | Trackpad Studio, drag on empty glass, then **Add** a gesture |
-| Give one app its own zones | App Profiles, **Add App**, then **Edit Zones** |
-| Make slides react sooner or later | Settings, Trackpad, Recognise slides |
-| Move or hide the on-screen panel | Settings, Feedback |
-| Take your setup to another Mac | Settings, Setup file, **Export**. It is a `.touchdeck` file you can open anywhere |
-| Pause everything | Menu bar icon, **Turn TouchDeck Off** |
 
 ## Build from source
 

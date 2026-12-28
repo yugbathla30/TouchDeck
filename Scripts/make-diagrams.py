@@ -137,7 +137,32 @@ def setup():
     return svg(24 + 4 * (w + 14) + 10, 270, "".join(b), title="Setup in four steps: open the disk image, drag to Applications, choose Open Anyway, slide")
 
 
+def own_zone():
+    b, w = [], 366
+    steps = [("Drag on empty glass", "The new zone is selected right away"), ("Add a gesture", "Add, then Double tap"), ("Choose the action", "Mission Control, for example")]
+    for i, (title, detail) in enumerate(steps):
+        x = 24 + i * (w + 14)
+        c = x + w / 2
+        b.append(f'<rect x="{x}" y="24" width="{w}" height="262" rx="14" fill="#FFFFFF" stroke="{LINE}"/>')
+        b.append(f'<circle cx="{x + 26}" cy="50" r="13" fill="{INK}"/>' + text(x + 26, 55, str(i + 1), 14, "#FFFFFF", 600, "middle"))
+        b.append(text(c, 244, title, 16, INK, 600, "middle") + text(c, 266, detail, 13, MUTED, 400, "middle"))
+        px, py, pw, ph = c - 116, 62, 232, 138
+        b.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="15" fill="{CARD}" stroke="{LINE}" stroke-width="2"/>')
+        b.append(zone(px + 3, py + 16, 18, ph - 38) + zone(px + pw - 21, py + 16, 18, ph - 38) + zone(px + 3, py + ph - 21, pw - 6, 18))
+        zx, zy, zw, zh = px + 130, py + 20, 68, 52
+        dash = ' stroke-dasharray="6 5"' if i == 0 else ""
+        b.append(f'<rect x="{zx}" y="{zy}" width="{zw}" height="{zh}" rx="8" fill="#FFF0DA" stroke="{LIT}" stroke-width="2.5"{dash}/>')
+        mx, my = zx + zw / 2, zy + zh / 2
+        if i == 0:
+            b.append(f'<path d="M{zx - 8} {zy - 8}L{zx + zw} {zy + zh}" stroke="{INK}" stroke-width="2" stroke-dasharray="3 4"/><path d="M{zx + zw} {zy + zh}l0 17l4.5 -4l3.5 7.5l3.5 -1.7l-3.5 -7.3l6 -.5z" fill="{INK}" stroke="#fff" stroke-width="1.2"/>')
+        elif i == 1:
+            b.append(f'<circle cx="{mx}" cy="{my}" r="8" fill="{INK}"/><circle cx="{mx}" cy="{my}" r="13" fill="none" stroke="{INK}" stroke-width="2"/><circle cx="{mx}" cy="{my}" r="19" fill="none" stroke="{INK}" stroke-width="2" opacity=".4"/>')
+        else:
+            b.append(f'<g fill="none" stroke="{INK}" stroke-width="2.2"><rect x="{mx - 21}" y="{my - 13}" width="24" height="16" rx="3"/><rect x="{mx + 8}" y="{my - 13}" width="13" height="16" rx="3"/><rect x="{mx - 21}" y="{my + 8}" width="42" height="6" rx="2.5"/></g>')
+    return svg(24 + 3 * (w + 14) + 10, 310, "".join(b), title="A zone of your own in three steps: drag on empty glass, add a gesture, choose the action")
+
+
 OUT.mkdir(parents=True, exist_ok=True)
-for name, draw in (("banner", banner), ("zones", zones), ("curves", curves), ("setup", setup)):
+for name, draw in (("banner", banner), ("zones", zones), ("curves", curves), ("setup", setup), ("own-zone", own_zone)):
     (OUT / f"{name}.svg").write_text(draw(), encoding="utf-8")
     print(f"docs/assets/{name}.svg")
