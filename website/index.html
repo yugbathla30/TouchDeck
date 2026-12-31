@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TouchDeck: trackpad controls for your MacBook</title>
+<meta name="description" content="Slide along the edges of your MacBook trackpad to change brightness, volume and the position of a video. Draw your own zones. Free for macOS 14 and later.">
+<link rel="canonical" href="https://touchdeck.vercel.app/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Yug Bathla">
+<meta name="theme-color" content="#e4e6e9">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TouchDeck">
+<meta property="og:title" content="TouchDeck: trackpad controls for your MacBook">
+<meta property="og:description" content="Slide along the edges of your MacBook trackpad to change brightness, volume and the position of a video. Draw your own zones. Free for macOS 14 and later.">
+<meta property="og:url" content="https://touchdeck.vercel.app/">
+<meta property="og:image" content="https://touchdeck.vercel.app/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TouchDeck: trackpad controls for your MacBook">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="preload" href="/assets/site.js" as="script">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "TouchDeck", "alternateName": "TouchDeck trackpad controls for Mac", "description": "A Mac menu bar app that turns the edges, corners and any part of a MacBook trackpad into controls for brightness, volume, media and shortcuts.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "processorRequirements": "Apple silicon", "softwareVersion": "1.0.0", "datePublished": "2026-12-24", "fileSize": "1.6 MB", "url": "https://touchdeck.vercel.app/", "downloadUrl": "https://touchdeck.vercel.app/download", "screenshot": "https://touchdeck.vercel.app/assets/studio.webp", "image": "https://touchdeck.vercel.app/assets/icon-512.png", "softwareHelp": "https://touchdeck.vercel.app/guide", "sameAs": "https://github.com/yugbathla30/TouchDeck", "author": {"@type": "Person", "name": "Yug Bathla", "url": "https://github.com/yugbathla30"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is TouchDeck free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. You can download it and use it on your own Macs at no cost. There is no account to create."}}, {"@type": "Question", "name": "Which Macs does TouchDeck work on?", "acceptedAnswer": {"@type": "Answer", "text": "MacBooks with Apple silicon, running macOS 14 or later. It was measured on a MacBook Air with an M4 chip."}}, {"@type": "Question", "name": "Why does macOS block TouchDeck the first time?", "acceptedAnswer": {"@type": "Answer", "text": "macOS stops every app that Apple has not notarised, and TouchDeck is not notarised yet. You allow it once, in System Settings, Privacy & Security, with Open Anyway."}}, {"@type": "Question", "name": "Does it get in the way of pointing and scrolling?", "acceptedAnswer": {"@type": "Answer", "text": "No. TouchDeck looks at where a finger first lands. Outside your zones, the touch belongs to macOS until you lift. A wide contact counts as a palm, and zones pause for a moment while you type."}}, {"@type": "Question", "name": "Can I scrub videos in a browser?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, in Safari, Chrome, Brave, Edge and Arc. The browser needs one setting switched on, Allow JavaScript from Apple Events. The guide shows where it is."}}, {"@type": "Question", "name": "Can the trackpad change the keyboard light?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Hold Option and slide along the left edge. Without Option, the same slide changes the display."}}, {"@type": "Question", "name": "How do I remove TouchDeck?", "acceptedAnswer": {"@type": "Answer", "text": "Quit it from the menu bar and delete it from Applications. Its settings sit in one folder in your Library, and the guide has the path."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "TouchDeck", "url": "https://touchdeck.vercel.app/"}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">TouchDeck</a>
+  <nav aria-label="Main">
+    <a href="/#zones">Zones</a>
+    <a href="/#profiles">Profiles</a>
+    <a href="/#permissions">Permissions</a>
+    <a href="/guide">Guide</a>
+  </nav>
+  <a class="btn" href="/download">Download for Mac</a>
+</div></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></g></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.500z" fill="currentColor"/><path d="M15.3 9a4.2 4.2 0 0 1 0 6M17.9 6.400a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.500z" fill="currentColor"/><path d="M16 9.500l5 5M21 9.500l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 5.200v13.600a.8.8 0 0 0 1.2.7l11-6.800a.8.8 0 0 0 0-1.400l-11-6.800A.8.8 0 0 0 7 5.200z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.5 5H17v14h-3.500z" fill="currentColor"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M13 2.500L5 13.500h5.500l-1 8 8.5-11.500h-6z" fill="currentColor"/></symbol>
+</defs></svg>
+<main id="main">
+<section class="hero" aria-label="TouchDeck">
+  <div class="pad">
+    <div class="edge edge--left" data-controls="brightness" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Left edge: brightness of this page" aria-valuemin="0" aria-valuemax="100" aria-valuenow="75" style="--v:.75"><i></i><svg aria-hidden="true"><use href="#sun"/></svg></div>
+    <div class="edge edge--right" data-controls="volume" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Right edge: volume, shown but silent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" style="--v:.5"><i></i><svg aria-hidden="true"><use href="#speaker"/></svg></div>
+    <div class="edge edge--bottom" data-controls="position" role="slider" tabindex="0" aria-label="Bottom edge: position in a song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="36" style="--v:.36"><i></i><svg aria-hidden="true"><use href="#play"/></svg></div>
+    <p class="hint hint--left"><b>Brightness</b>Slide here</p>
+    <p class="hint hint--right"><b>Volume</b>Double tap mutes</p>
+    <p class="hint hint--bottom"><b>Scrub</b> what is playing</p>
+    <div class="hero__text">
+      <h1>Trackpad controls for your MacBook</h1>
+      <p class="lead">TouchDeck turns the edges of your trackpad into sliders, and any other part into a button. Try the edges of this one.</p>
+      <a class="btn btn--big" href="/download" data-send>Download for Mac <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9m-4-3.5L10 12.5l4-4M4 16.5h12"/></svg></a>
+      <p class="facts">Free, 1.6 MB. macOS 14 or later, Apple silicon.</p>
+    </div>
+    <span class="finger" aria-hidden="true"></span>
+  </div>
+</section>
+
+<section class="section" id="zones"><div class="wrap split">
+  <div>
+    <div class="head">
+      <h2>Draw a zone anywhere on the pad</h2>
+      <p class="lead">Drag across the empty glass, then choose what the zone does. The app has 49 actions, from a screenshot to a shell command.</p>
+    </div>
+    <div class="picker" role="group" aria-label="Action for your zone">
+      <button class="chip" aria-pressed="true">Mission Control</button><button class="chip" aria-pressed="false">Screenshot</button><button class="chip" aria-pressed="false">New tab</button><button class="chip" aria-pressed="false">Lock screen</button><button class="chip" aria-pressed="false">Open Terminal</button><button class="chip" aria-pressed="false">Paste a reply</button>
+    </div>
+    <p class="size" aria-live="polite">Your zone: 39 × 29 mm. Double-click it to try it.</p>
+  </div>
+  <div><div class="pad draw"><span class="bar"></span><span class="bar"></span><span class="bar"></span><div class="mine" role="button" tabindex="0" style="left:52%;top:20%;width:27%;height:34%">Mission Control</div></div></div>
+</div></section>
+
+<section class="section" id="studio"><div class="wrap">
+  <div class="head">
+    <h2>Trackpad Studio, where you set it up</h2>
+    <p class="lead">The app shows your own trackpad to scale. Click a zone to change it, or press Test and watch your fingers live.</p>
+  </div>
+  <img class="shot" src="/assets/studio.webp" width="2000" height="1250" loading="lazy" decoding="async" alt="Trackpad Studio in TouchDeck: a drawing of the trackpad with the left edge selected, and its gestures, sensitivity and acceleration beside it">
+  <div class="three">
+    <div><h3>Slides that follow your finger</h3><p>Rest before you slide and brightness, volume and scrubbing move four times slower, for the last few percent.</p></div>
+    <div><h3>A pointer that stays put</h3><p>It keeps its place while a zone is in use. Measured on a MacBook Air, it drifts by one point at most.</p></div>
+    <div><h3>Several controls in one zone</h3><p>Slide, swipe, tap, double tap or hold, with one or two fingers and any modifier key.</p></div>
+  </div>
+</div></section>
+
+<section class="section" id="profiles"><div class="wrap split split--flip">
+  <div>
+    <div class="head">
+      <h2>App profiles that switch by themselves</h2>
+      <p class="lead">The same edge can zoom in one app and scroll in another. Five profiles come ready to add.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Profiles" style="margin-top:28px">
+      <button class="tab" id="t1" role="tab" aria-controls="map" aria-selected="false" tabindex="-1" data-profile="browsers">Browsers</button>
+      <button class="tab" id="t2" role="tab" aria-controls="map" aria-selected="true" data-profile="vscode">VS Code</button>
+      <button class="tab" id="t3" role="tab" aria-controls="map" aria-selected="false" tabindex="-1" data-profile="terminal">Terminal</button>
+      <button class="tab" id="t4" role="tab" aria-controls="map" aria-selected="false" tabindex="-1" data-profile="figma">Figma</button>
+      <button class="tab" id="t5" role="tab" aria-controls="map" aria-selected="false" tabindex="-1" data-profile="video">Video editors</button>
+    </div>
+  </div>
+  <div id="map" role="tabpanel" aria-labelledby="t2" aria-live="polite"><div class="pad map">
+    <div class="c c1 own">Save</div><div class="c c2 own">Format</div><div class="c c3 own">Terminal</div><div class="c c4 own">Commands</div>
+    <div class="l own"><span>Zoom</span></div><div class="r own"><span>Scroll</span></div><div class="b own">Scroll sideways</div><div class="k own">Run tests</div>
+    <p class="say">For VS Code and Cursor. Zoom with your left hand, scroll with your right.</p>
+  </div></div>
+</div></section>
+
+<section class="dark" id="permissions"><div class="wrap" style="display:grid;gap:56px">
+  <div class="head">
+    <h2>Permissions, only when you need them</h2>
+    <p class="lead">TouchDeck asks for nothing when it starts. It has no account and no analytics, and it makes no network requests of its own.</p>
+  </div>
+  <dl class="ledger">
+    <div class="none"><dt>Nothing to allow</dt><dd>Brightness, keyboard light, volume, mute, screen lock, sleep, Mission Control, opening apps and links, your own shortcuts from the Shortcuts app.</dd></div>
+    <div><dt>Accessibility</dt><dd>For actions that press keys, scroll or move windows, such as a new tab or zoom.</dd></div>
+    <div><dt>Automation, once per player</dt><dd>To read and move the position in Spotify, Music, QuickTime Player, VLC and your browser.</dd></div>
+    <div><dt>Screen Recording</dt><dd>For a picture of the front window, and for recording the display.</dd></div>
+  </dl>
+  <p class="lead">Finger positions stay in memory while a touch is judged and are then dropped. TouchDeck cannot see which keys you press.</p>
+</div></section>
+
+<section class="section" id="install"><div class="wrap">
+  <div class="head"><h2>Install TouchDeck in three steps</h2></div>
+  <ol class="steps">
+    <li><svg viewBox="0 0 300 150" aria-hidden="true"><rect x="45" y="47" width="56" height="56" rx="13" fill="#2A2B2F"/><rect x="55" y="63" width="36" height="24" rx="4" fill="#F3F4F6"/><rect x="57.5" y="65.5" width="4" height="19" rx="2" fill="#FFA51F"/><path d="M124 75h46m-12-11l12 11-12 11" fill="none" stroke="#1c1d20" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M194 54q0-6 6-6h17l7 7h29q6 0 6 6v35q0 6-6 6h-53q-6 0-6-6z" fill="#A9AEB7"/></svg><h3>Drag it to Applications</h3><p>Open the disk image you downloaded and drag TouchDeck across.</p></li>
+    <li><svg viewBox="0 0 300 150" aria-hidden="true"><rect x="30" y="28" width="240" height="94" rx="14" fill="#fff" stroke="#c9ccd1" stroke-width="2"/><rect x="50" y="50" width="112" height="9" rx="4.5" fill="#c9ccd1"/><rect x="50" y="68" width="78" height="9" rx="4.5" fill="#dfe1e5"/><rect x="134" y="86" width="118" height="26" rx="8" fill="#1c1d20"/><text x="193" y="103.5" text-anchor="middle" font-size="14" font-weight="600" fill="#fff" font-family="inherit">Open Anyway</text></svg><h3>Allow it once</h3><p>macOS stops the first try, because the app is not notarised yet. In System Settings, Privacy &amp; Security, choose <strong>Open Anyway</strong>.</p></li>
+    <li><svg viewBox="0 0 300 150" aria-hidden="true"><rect x="60" y="22" width="180" height="107" rx="15" fill="#fff" stroke="#c9ccd1" stroke-width="2"/><rect x="66" y="34" width="16" height="70" rx="7" fill="#dcdfe3"/><rect x="66" y="58" width="16" height="46" rx="7" fill="#FFA51F"/><rect x="218" y="34" width="16" height="70" rx="7" fill="#dcdfe3"/><rect x="66" y="110" width="168" height="13" rx="6" fill="#dcdfe3"/><circle cx="74" cy="58" r="13" fill="#1c1d20" opacity=".78"/><path d="M106 84V52m-10 10l10-10 10 10" fill="none" stroke="#1c1d20" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Slide along an edge</h3><p>A short introduction shows the edges and ticks them off as you try them.</p></li>
+  </ol>
+  <p class="aside">The <a href="/guide">setup guide</a> goes on from there, with pictures. To check the download, compare it with the SHA-256 file on the <a href="https://github.com/yugbathla30/TouchDeck/releases/latest">release page</a>.</p>
+</div></section>
+
+<section class="section" id="questions"><div class="wrap">
+  <h2>Questions about TouchDeck</h2>
+  <div class="faq">
+    <div><h3>Is TouchDeck free?</h3><p>Yes. You can download it and use it on your own Macs at no cost. There is no account to create.</p></div>
+    <div><h3>Which Macs does TouchDeck work on?</h3><p>MacBooks with Apple silicon, running macOS 14 or later. It was measured on a MacBook Air with an M4 chip.</p></div>
+    <div><h3>Why does macOS block TouchDeck the first time?</h3><p>macOS stops every app that Apple has not notarised, and TouchDeck is not notarised yet. You allow it once, in System Settings, Privacy &amp; Security, with Open Anyway.</p></div>
+    <div><h3>Does it get in the way of pointing and scrolling?</h3><p>No. TouchDeck looks at where a finger first lands. Outside your zones, the touch belongs to macOS until you lift. A wide contact counts as a palm, and zones pause for a moment while you type.</p></div>
+    <div><h3>Can I scrub videos in a browser?</h3><p>Yes, in Safari, Chrome, Brave, Edge and Arc. The browser needs one setting switched on, Allow JavaScript from Apple Events. The guide shows where it is.</p></div>
+    <div><h3>Can the trackpad change the keyboard light?</h3><p>Yes. Hold Option and slide along the left edge. Without Option, the same slide changes the display.</p></div>
+    <div><h3>How do I remove TouchDeck?</h3><p>Quit it from the menu bar and delete it from Applications. Its settings sit in one folder in your Library, and the guide has the path.</p></div>
+  </div>
+</div></section>
+
+<section class="close"><div class="wrap">
+  <h2>TouchDeck 1.0 for macOS</h2>
+  <p class="lead">Free for MacBooks with Apple silicon.</p>
+  <a class="btn btn--big" href="/download">Download for Mac <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9m-4-3.5L10 12.5l4-4M4 16.5h12"/></svg></a>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">
+  <span>© 2026 Yug Bathla</span>
+  <a href="/guide">Setup guide</a>
+  <a href="/privacy">Privacy</a>
+  <a href="https://github.com/yugbathla30/TouchDeck">Source on GitHub</a>
+  <a href="https://github.com/yugbathla30/TouchDeck/releases">All releases</a>
+  <a href="https://github.com/yugbathla30/TouchDeck/issues">Report a problem</a>
+</div></footer>
+<div class="dim" aria-hidden="true"></div>
+<div class="hud" aria-hidden="true"><svg><use href="#sun"/></svg><span class="hud__bar"><i></i></span><output>75%</output></div>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>

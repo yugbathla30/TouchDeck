@@ -16,6 +16,7 @@
 [![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-5B5E66)](LICENSE)
 
 **[Download for Mac](https://github.com/yugbathla30/TouchDeck/releases/latest)** ·
+[Website](https://touchdeck.vercel.app) ·
 [Set up and use](#set-up-and-use-touchdeck) ·
 [Features](#features) ·
 [Permissions](#permissions) ·

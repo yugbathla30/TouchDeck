@@ -321,6 +321,8 @@ sequenceDiagram
 - **`package-dmg.sh` refuses an Apple Development signature.** That certificate's name often holds a phone number or an email address, and anyone can read it from the app.
 - **Without a Developer ID the app is not notarised**, and macOS asks people to allow it once. Setting `SIGN_IDENTITY` and `NOTARY_PROFILE` closes that gap without other changes.
 - **`Scripts/cross-build`** builds and packs the same app on Linux against the macOS SDK. It is a second route, for a machine without Xcode.
+- **`website`** holds touchdeck.vercel.app: plain HTML, CSS and one script, no build step. Vercel publishes it from `main`. `/download` looks up the newest release, so it needs no edit when
+  a version comes out; the version number in `index.html` does.
 - `ci.yml` runs the core tests and a build for every push to `main` and every pull request.
 
 ## 12. Tests

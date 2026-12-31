@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy: what TouchDeck reads and keeps</title>
+<meta name="description" content="TouchDeck has no account, no analytics and no server. See what the Mac app reads, what it saves on your Mac, and what this website records.">
+<link rel="canonical" href="https://touchdeck.vercel.app/privacy">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Yug Bathla">
+<meta name="theme-color" content="#e4e6e9">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TouchDeck">
+<meta property="og:title" content="Privacy: what TouchDeck reads and keeps">
+<meta property="og:description" content="TouchDeck has no account, no analytics and no server. See what the Mac app reads, what it saves on your Mac, and what this website records.">
+<meta property="og:url" content="https://touchdeck.vercel.app/privacy">
+<meta property="og:image" content="https://touchdeck.vercel.app/assets/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TouchDeck: trackpad controls for your MacBook">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "TouchDeck", "item": "https://touchdeck.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "Privacy", "item": "https://touchdeck.vercel.app/privacy"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">TouchDeck</a>
+  <nav aria-label="Main">
+    <a href="/#zones">Zones</a>
+    <a href="/#profiles">Profiles</a>
+    <a href="/#permissions">Permissions</a>
+    <a href="/guide">Guide</a>
+  </nav>
+  <a class="btn" href="/download">Download for Mac</a>
+</div></header>
+<main id="main" class="page"><div class="wrap">
+<h1>Privacy in TouchDeck</h1>
+<p class="lead">The app has no account, no analytics, no crash reporting and no server. It makes no network requests of its own.</p>
+<h2>What the app reads</h2>
+<table>
+<tr><th scope="col">Data</th><th scope="col">Why</th><th scope="col">What happens to it</th></tr>
+<tr><td>Finger positions, sizes and pressure</td><td>To recognise gestures</td><td>Used in memory and dropped. Never written to disk.</td></tr>
+<tr><td>Which app is in front</td><td>To choose its profile</td><td>Kept in memory.</td></tr>
+<tr><td>Seconds since the last key press and click</td><td>To ignore palms while you type</td><td>A number from macOS. TouchDeck cannot see which key it was.</td></tr>
+<tr><td>Title and position of what is playing</td><td>To show and move the position</td><td>Kept in memory during the gesture.</td></tr>
+</table>
+<h2>What the app saves</h2>
+<p>Your zones, profiles and settings, as readable files in <code>~/Library/Application Support/TouchDeck</code>. Choices such as the appearance go into the macOS preferences.</p>
+<p>The app reaches the network only through something you chose, such as a link on a gesture or a command you wrote.</p>
+<h2>This website</h2>
+<p>These pages set no cookies and load no trackers. Vercel hosts them and GitHub serves the download. Both see the address your request comes from, as every web server does.</p>
+<p>The <a href="https://github.com/yugbathla30/TouchDeck/blob/main/PRIVACY.md">full privacy note</a> is in the source.</p>
+</div></main>
+<div style="height:96px"></div>
+<footer class="foot"><div class="wrap">
+  <span>© 2026 Yug Bathla</span>
+  <a href="/guide">Setup guide</a>
+  <a href="/privacy">Privacy</a>
+  <a href="https://github.com/yugbathla30/TouchDeck">Source on GitHub</a>
+  <a href="https://github.com/yugbathla30/TouchDeck/releases">All releases</a>
+  <a href="https://github.com/yugbathla30/TouchDeck/issues">Report a problem</a>
+</div></footer>
+</body>
+</html>
